@@ -1,0 +1,1351 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>מחשבון משכנתא</title>
+<meta name="description" content="מחשבון משכנתא פשוט: החזר חודשי, סך ריבית והצמדה ולוח סילוקין לכל מסלול ולכל התמהיל.">
+<meta name="color-scheme" content="light dark">
+<style>
+  :root {
+    color-scheme: light;
+    --page: #f4f6f9;
+    --surface: #ffffff;
+    --surface-2: #f7f8fa;
+    --text: #191919;
+    --text-2: #666666;
+    --border: rgba(11, 11, 11, 0.10);
+    --field-border: #c9ced6;
+    --grid: #e7e7e7;
+    --axis: #c2c2c2;
+    --accent: #1b64be;
+    --on-accent: #ffffff;
+    --accent-soft: #eaf2fd;
+    --danger: #c62f30;
+    --s1: #257de0; /* principal */
+    --s2: #f47230; /* interest */
+    --s3: #00b894; /* CPI linkage */
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      color-scheme: dark;
+      --page: #0b0b0b;
+      --surface: #191919;
+      --surface-2: #202020;
+      --text: #efefef;
+      --text-2: #9c9c9c;
+      --border: rgba(255, 255, 255, 0.10);
+      --field-border: #3d3d3d;
+      --grid: #303030;
+      --axis: #474747;
+      --accent: #519ced;
+      --on-accent: #0b0b0b;
+      --accent-soft: #132538;
+      --danger: #eb6263;
+      --s1: #338ced;
+      --s2: #e76624;
+      --s3: #00a888;
+    }
+  }
+
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0;
+    background: var(--page);
+    color: var(--text);
+    font: 16px/1.5 system-ui, -apple-system, "Segoe UI", "Noto Sans Hebrew", Arial, sans-serif;
+  }
+  .wrap { max-width: 1080px; margin: 0 auto; padding: 32px 20px 64px; }
+
+  header h1 { font-size: 2rem; line-height: 1.2; margin: 0 0 6px; }
+  header p { margin: 0; color: var(--text-2); max-width: 60ch; }
+
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 20px 24px;
+    margin-top: 20px;
+  }
+  .card h2 { font-size: 1.15rem; margin: 0; }
+  .card-head {
+    display: flex; flex-wrap: wrap; align-items: flex-end;
+    justify-content: space-between; gap: 12px; margin-bottom: 12px;
+  }
+  .sub { color: var(--text-2); font-size: .875rem; margin: 2px 0 0; }
+
+  input, select, button { font: inherit; color: inherit; }
+  input, select {
+    width: 100%; height: 42px; padding: 0 12px;
+    border: 1px solid var(--field-border); border-radius: 8px;
+    background: var(--surface); color: var(--text); font-size: 1rem;
+  }
+  input:focus-visible, select:focus-visible, button:focus-visible {
+    outline: 2px solid var(--accent); outline-offset: 1px;
+  }
+  input[aria-invalid="true"] { border-color: var(--danger); box-shadow: inset 0 0 0 1px var(--danger); }
+  input[type="number"] { -moz-appearance: textfield; }
+
+  .field { display: flex; flex-direction: column; gap: 6px; font-size: .875rem; color: var(--text-2); min-width: 0; }
+  .field > span { font-weight: 500; }
+  .hint { font-size: .75rem; color: var(--text-2); min-height: 1.1em; }
+  .hint:empty { display: none; }
+
+  .cpi-field { width: 190px; }
+
+  /* Tracks */
+  .track { border-top: 1px solid var(--border); padding: 14px 0 6px; }
+  .track:first-child { border-top: 0; padding-top: 4px; }
+  .track-head { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
+  .track-title { font-weight: 600; }
+  .track-share { color: var(--text-2); font-size: .875rem; }
+  .fields {
+    display: grid; gap: 12px;
+    grid-template-columns: 2fr 1.3fr 1.4fr .8fr .9fr .9fr;
+    align-items: start;
+  }
+  .btn-remove {
+    margin-inline-start: auto; border: 0; background: none; cursor: pointer;
+    color: var(--text-2); font-size: .875rem; padding: 4px 8px; border-radius: 6px;
+  }
+  .btn-remove:hover { color: var(--danger); background: var(--surface-2); }
+  .btn-remove[disabled] { visibility: hidden; }
+
+  .tracks-foot {
+    display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between;
+    border-top: 1px solid var(--border); padding-top: 14px; margin-top: 6px;
+  }
+  .total-loan { font-size: 1rem; }
+  .total-loan b { font-size: 1.25rem; }
+
+  .btn {
+    height: 40px; padding: 0 16px; border-radius: 8px; cursor: pointer;
+    border: 1px solid var(--field-border); background: var(--surface); color: var(--text);
+  }
+  .btn:hover { background: var(--surface-2); }
+  .btn[disabled] { opacity: .5; cursor: not-allowed; }
+  .btn-primary { background: var(--accent); color: var(--on-accent); border-color: transparent; font-weight: 600; }
+  .btn-primary:hover { background: var(--accent); filter: brightness(1.08); }
+
+  .warn { color: var(--danger); font-size: .875rem; margin: 10px 0 0; }
+  .warn:empty { display: none; }
+
+  /* Paying co-borrower split */
+  .switch { display: inline-flex; align-items: center; gap: 10px; cursor: pointer; font-weight: 600; user-select: none; }
+  .switch input {
+    appearance: none; -webkit-appearance: none; flex: none;
+    width: 44px; height: 24px; margin: 0; padding: 0; border: 0; border-radius: 12px;
+    background: var(--field-border); position: relative; cursor: pointer; transition: background .15s;
+  }
+  .switch input::after {
+    content: ''; position: absolute; top: 3px; inset-inline-start: 3px;
+    width: 18px; height: 18px; border-radius: 50%; background: #fff;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, .3); transition: inset-inline-start .15s;
+  }
+  .switch input:checked { background: var(--accent); }
+  .switch input:checked::after { inset-inline-start: 23px; }
+  .split-fields {
+    display: grid; gap: 12px; align-items: start;
+    grid-template-columns: 1fr 1fr 1.6fr;
+    border-top: 1px solid var(--border); padding-top: 14px;
+  }
+  .split-fields[hidden] { display: none; }
+  .field > label { font-weight: 500; }
+  .pct-row { display: flex; gap: 12px; align-items: center; }
+  .pct-row input[type="range"] { flex: 1; min-width: 0; padding: 0; border: 0; background: none; accent-color: var(--accent); }
+  .pct-row input[type="number"] { flex: none; width: 90px; }
+  .subhead { margin: 20px 0 8px; font-size: .9375rem; }
+  tbody th { font-weight: 500; color: var(--text-2); }
+
+  /* Stat tiles */
+  .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; }
+  .tile { border: 1px solid var(--border); border-radius: 12px; padding: 14px 16px; }
+  .tile .label { font-size: .875rem; color: var(--text-2); }
+  .tile .value { font-size: 1.5rem; font-weight: 600; margin-top: 2px; line-height: 1.3; }
+  .tile .note { font-size: .75rem; color: var(--text-2); margin-top: 2px; }
+  .tile.hero { grid-column: 1 / -1; background: var(--accent-soft); border-color: transparent; padding: 18px 20px; }
+  .tile.hero .value { font-size: 3rem; line-height: 1.1; margin-top: 4px; }
+  .tile.hero .note { font-size: .875rem; }
+
+  /* Tables */
+  .table-wrap { overflow: auto; border: 1px solid var(--border); border-radius: 10px; }
+  .table-wrap.tall { max-height: 520px; }
+  table { width: 100%; border-collapse: collapse; font-size: .875rem; }
+  th, td { padding: 9px 12px; text-align: start; white-space: nowrap; }
+  thead th {
+    position: sticky; top: 0; z-index: 1;
+    background: var(--surface-2); color: var(--text-2); font-weight: 600;
+    border-bottom: 1px solid var(--border);
+  }
+  tbody tr + tr td, tbody tr + tr th { border-top: 1px solid var(--grid); }
+  td.num, tfoot td { font-variant-numeric: tabular-nums; }
+  tfoot td { font-weight: 600; border-top: 1px solid var(--axis); background: var(--surface-2); }
+  .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--text-2); margin-inline-end: 8px; }
+
+  /* Chart */
+  .legend { display: flex; gap: 18px; flex-wrap: wrap; font-size: .875rem; color: var(--text-2); margin: 0 0 8px; padding: 0; list-style: none; }
+  .legend i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-inline-end: 6px; vertical-align: -1px; }
+  .chart { position: relative; direction: ltr; }
+  .chart svg { display: block; width: 100%; height: 300px; overflow: visible; touch-action: pan-y; }
+  .chart svg:focus { outline: none; }
+  .chart svg:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; border-radius: 4px; }
+  .chart text { fill: var(--text-2); font-size: 12px; font-variant-numeric: tabular-nums; }
+  .chart .grid line { stroke: var(--grid); stroke-width: 1; }
+  .chart .baseline { stroke: var(--axis); stroke-width: 1; }
+  .chart .bar { transition: opacity .12s; }
+  .chart svg.hovering .bar:not(.on) { opacity: .4; }
+  .tip {
+    position: absolute; top: 0; left: 0; pointer-events: none; z-index: 2;
+    direction: rtl; min-width: 170px;
+    background: var(--surface); border: 1px solid var(--border); border-radius: 8px;
+    box-shadow: 0 6px 20px rgba(0, 0, 0, .14);
+    padding: 8px 12px; font-size: .8125rem;
+    opacity: 0; transition: opacity .1s;
+  }
+  .tip.show { opacity: 1; }
+  .tip .t { color: var(--text-2); margin-bottom: 4px; }
+  .tip .row { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 1px 0; }
+  .tip .row b { color: var(--text); font-weight: 600; font-variant-numeric: tabular-nums; }
+  .tip .row span { color: var(--text-2); }
+  .tip .key { display: inline-block; width: 12px; height: 2px; border-radius: 1px; margin-inline-end: 6px; vertical-align: middle; }
+  .tip .row.total, .tip .row.sep { border-top: 1px solid var(--grid); margin-top: 4px; padding-top: 4px; }
+
+  /* Schedule controls */
+  .controls { display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-end; }
+  .controls .field { width: 240px; }
+  .seg { display: inline-flex; border: 1px solid var(--field-border); border-radius: 8px; overflow: hidden; height: 42px; }
+  .seg label { display: flex; align-items: center; padding: 0 14px; cursor: pointer; font-size: .9375rem; }
+  .seg label + label { border-inline-start: 1px solid var(--field-border); }
+  .seg input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+  .seg label:has(input:checked) { background: var(--accent); color: var(--on-accent); font-weight: 600; }
+  .seg label:has(input:focus-visible) { outline: 2px solid var(--accent); outline-offset: -3px; }
+  .controls .btn { height: 42px; }
+
+  /* Explainer */
+  .explain dl { margin: 0; display: grid; gap: 14px; }
+  .explain dt { font-weight: 600; }
+  .explain dd { margin: 2px 0 0; color: var(--text-2); max-width: 75ch; }
+  .disclaimer { font-size: .8125rem; color: var(--text-2); margin-top: 18px; }
+
+  .empty { color: var(--text-2); padding: 12px 0; }
+  .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+  @media (max-width: 860px) {
+    /* 4 columns: type (2) · amount · method / years · months · rate (2) */
+    .fields { grid-template-columns: repeat(4, 1fr); }
+    .fields .f-type, .fields .f-rate { grid-column: span 2; }
+  }
+  @media (max-width: 560px) {
+    .wrap { padding: 20px 12px 48px; }
+    .card { padding: 16px; }
+    header h1 { font-size: 1.6rem; }
+    /* 2 columns: type / amount · method / years · months / rate */
+    .fields { grid-template-columns: 1fr 1fr; }
+    .fields .f-type, .fields .f-rate { grid-column: 1 / -1; }
+    .cpi-field { width: 100%; }
+    .tiles { grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; }
+    .tile { padding: 12px; }
+    .tile .value { font-size: 1.2rem; }
+    .tile.hero .value { font-size: 2.5rem; }
+    .controls .field { width: 100%; }
+    .split-fields { grid-template-columns: 1fr 1fr; }
+    .split-fields .split-pct { grid-column: 1 / -1; }
+  }
+  @media print {
+    body { background: #fff; }
+    .btn, .btn-remove, .controls, .no-print { display: none !important; }
+    .card { break-inside: avoid; border-color: #ccc; }
+    .table-wrap.tall { max-height: none; overflow: visible; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>מחשבון משכנתא</h1>
+    <p>בנו תמהיל של מסלול אחד או יותר וקבלו את ההחזר החודשי, סך הריבית והצמדה למדד ולוח סילוקין מלא.</p>
+  </header>
+
+  <noscript><p class="card">המחשבון דורש JavaScript.</p></noscript>
+
+  <!-- Inputs -->
+  <section class="card" aria-labelledby="mix-title">
+    <div class="card-head">
+      <div>
+        <h2 id="mix-title">תמהיל המשכנתא</h2>
+        <p class="sub">אפשר לשלב עד 6 מסלולים, ולכל אחד סכום, תקופה וריבית משלו.</p>
+      </div>
+      <label class="field cpi-field">
+        <span>מדד שנתי צפוי (%)</span>
+        <input id="cpi" type="number" min="-5" max="20" step="0.1" inputmode="decimal">
+        <span class="hint">חל רק על מסלולים צמודים</span>
+      </label>
+    </div>
+
+    <div id="tracks"></div>
+
+    <div class="tracks-foot">
+      <button type="button" class="btn" id="add-track">+ הוספת מסלול</button>
+      <div class="total-loan">סך ההלוואה: <b id="total-loan">—</b></div>
+    </div>
+    <p class="warn" id="warn" role="status"></p>
+  </section>
+
+  <!-- Paying co-borrower -->
+  <section class="card" aria-labelledby="split-title" id="split-card">
+    <div class="card-head">
+      <div>
+        <h2 id="split-title">חלוקת התשלום</h2>
+        <p class="sub">חלוקת ההחזר החודשי עם לווה נוסף לפי אחוז.</p>
+      </div>
+      <label class="switch">
+        <input type="checkbox" id="split-on">
+        <span>לווה משלם</span>
+      </label>
+    </div>
+    <div class="split-fields" id="split-fields" hidden>
+      <label class="field"><span>שם לווה ראשי</span><input type="text" data-s="name0" maxlength="30" autocomplete="off"></label>
+      <label class="field"><span>שם לווה משלם</span><input type="text" data-s="name1" maxlength="30" autocomplete="off"></label>
+      <div class="field split-pct">
+        <label for="split-pct" id="split-pct-label"></label>
+        <div class="pct-row">
+          <input type="range" id="split-range" min="0" max="100" step="1" data-s="range" aria-labelledby="split-pct-label">
+          <input type="number" id="split-pct" min="0" max="100" step="1" inputmode="decimal" data-s="pct">
+        </div>
+        <span class="hint" id="split-readout" role="status"></span>
+      </div>
+    </div>
+  </section>
+
+  <!-- Summary -->
+  <section class="card" aria-labelledby="sum-title">
+    <div class="card-head">
+      <h2 id="sum-title">סיכום התמהיל</h2>
+      <button type="button" class="btn" id="copy" disabled>העתקת הנתונים</button>
+      <span class="sr-only" id="copy-status" role="status"></span>
+    </div>
+    <div id="results">
+      <div class="tiles">
+        <div class="tile hero">
+          <div class="label">החזר חודשי ראשון</div>
+          <div class="value" id="t-first">—</div>
+          <div class="note" id="t-first-note"></div>
+        </div>
+        <div class="tile">
+          <div class="label">החזר חודשי מקסימלי</div>
+          <div class="value" id="t-max">—</div>
+          <div class="note" id="t-max-note"></div>
+        </div>
+        <div class="tile">
+          <div class="label">סך תשלומי ריבית</div>
+          <div class="value" id="t-interest">—</div>
+        </div>
+        <div class="tile">
+          <div class="label">סך הפרשי הצמדה</div>
+          <div class="value" id="t-linkage">—</div>
+          <div class="note" id="t-linkage-note"></div>
+        </div>
+        <div class="tile">
+          <div class="label">סך כל ההחזרים</div>
+          <div class="value" id="t-total">—</div>
+        </div>
+        <div class="tile">
+          <div class="label">החזר לכל ₪1 שנלווה</div>
+          <div class="value" id="t-per">—</div>
+        </div>
+      </div>
+
+      <div id="split-results" hidden>
+        <h3 class="sub subhead">חלוקה בין הלווים</h3>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th scope="col"><span class="sr-only">סעיף</span></th>
+                <th scope="col" id="split-h0"></th>
+                <th scope="col" id="split-h1"></th>
+              </tr>
+            </thead>
+            <tbody id="split-rows"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <h3 class="sub subhead">פירוט לפי מסלול</h3>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th scope="col">מסלול</th>
+              <th scope="col">סכום</th>
+              <th scope="col">שיטה ותקופה</th>
+              <th scope="col">ריבית</th>
+              <th scope="col">החזר ראשון</th>
+              <th scope="col">החזר מקסימלי</th>
+              <th scope="col">סך ריבית</th>
+              <th scope="col">סך הצמדה</th>
+              <th scope="col">סך החזר</th>
+            </tr>
+          </thead>
+          <tbody id="track-rows"></tbody>
+        </table>
+      </div>
+    </div>
+    <p class="empty" id="empty" hidden>הזינו סכום, תקופה וריבית לפחות במסלול אחד כדי לראות את התוצאות.</p>
+  </section>
+
+  <!-- Chart -->
+  <section class="card" aria-labelledby="chart-title" id="chart-card">
+    <div class="card-head">
+      <div>
+        <h2 id="chart-title">התפתחות ההחזר החודשי</h2>
+        <p class="sub">החזר חודשי ממוצע בכל שנה, כל המסלולים יחד (₪)</p>
+      </div>
+    </div>
+    <ul class="legend" id="legend"></ul>
+    <div class="chart" id="chart">
+      <div class="tip" id="tip" aria-hidden="true"></div>
+    </div>
+  </section>
+
+  <!-- Schedule -->
+  <section class="card" aria-labelledby="sched-title" id="sched-card">
+    <div class="card-head">
+      <div>
+        <h2 id="sched-title">לוח סילוקין</h2>
+        <p class="sub">ההחזר מתחלק לקרן, ריבית והפרשי הצמדה. היתרה מוצגת אחרי התשלום.</p>
+      </div>
+      <div class="controls">
+        <label class="field">
+          <span>הצגה עבור</span>
+          <select id="sched-track"></select>
+        </label>
+        <div class="seg" role="radiogroup" aria-label="תצוגה">
+          <label><input type="radio" name="period" value="year" checked>שנתי</label>
+          <label><input type="radio" name="period" value="month">חודשי</label>
+        </div>
+        <button type="button" class="btn" id="csv">הורדה ל-CSV</button>
+      </div>
+    </div>
+    <div class="table-wrap tall">
+      <table>
+        <thead>
+          <tr>
+            <th scope="col" id="sched-period-col">שנה</th>
+            <th scope="col">החזר</th>
+            <th scope="col" class="col-split" id="sched-h0"></th>
+            <th scope="col" class="col-split" id="sched-h1"></th>
+            <th scope="col">קרן</th>
+            <th scope="col">ריבית</th>
+            <th scope="col" class="col-linkage">הצמדה</th>
+            <th scope="col">יתרה לסילוק</th>
+          </tr>
+        </thead>
+        <tbody id="sched-rows"></tbody>
+        <tfoot id="sched-foot"></tfoot>
+      </table>
+    </div>
+  </section>
+
+  <!-- Explainer -->
+  <section class="card explain" aria-labelledby="exp-title">
+    <div class="card-head"><h2 id="exp-title">מושגים בקצרה</h2></div>
+    <dl>
+      <div>
+        <dt>לוח שפיצר</dt>
+        <dd>ההחזר החודשי קבוע לאורך כל התקופה (לפני הצמדה). בשנים הראשונות רוב ההחזר הולך לריבית, ועם הזמן החלק של הקרן גדל.</dd>
+      </div>
+      <div>
+        <dt>קרן שווה</dt>
+        <dd>בכל חודש מחזירים חלק שווה מהקרן ועליו את הריבית. ההחזר הראשון גבוה יותר ויורד עם הזמן, וסך הריבית נמוך יותר מבשפיצר.</dd>
+      </div>
+      <div>
+        <dt>בוליט</dt>
+        <dd>לאורך התקופה משלמים רק ריבית, ואת כל הקרן מחזירים בתשלום אחד בסוף.</dd>
+      </div>
+      <div>
+        <dt>מסלול צמוד מדד</dt>
+        <dd>יתרת ההלוואה מתעדכנת כל חודש לפי מדד המחירים לצרכן, ולכן גם ההחזר. המחשבון מניח אינפלציה שנתית קבועה לפי מה שהזנתם.</dd>
+      </div>
+      <div>
+        <dt>עיגול כמו בבנק</dt>
+        <dd>הריבית החודשית היא הריבית השנתית חלקי 12. ההחזר החודשי מעוגל כלפי מעלה לאגורה, והריבית של כל חודש מעוגלת לאגורה, כך שלוח הסילוקין תואם את דפי הבנק עד האגורה. ההחזר האחרון סוגר את היתרה, ולכן הוא מעט נמוך יותר.</dd>
+      </div>
+      <div>
+        <dt>מסלולי ריבית משתנה</dt>
+        <dd>בפריים ובמסלולים המשתנים כל 5 שנים, הריבית יכולה לעלות או לרדת. המחשבון מניח שהריבית שהזנתם לא תשתנה, ולכן כדאי לבדוק גם תרחיש של עלייה בריבית.</dd>
+      </div>
+    </dl>
+    <p class="disclaimer">החישוב להמחשה בלבד ואינו ייעוץ. הוא לא כולל ביטוח חיים וביטוח מבנה, עמלות או עמלת פירעון מוקדם. ריביות ברירת המחדל הן דוגמה ולא הצעה של בנק.</p>
+  </section>
+</div>
+
+<template id="track-tpl">
+  <div class="track">
+    <div class="track-head">
+      <span class="track-title">מסלול <span data-num></span></span>
+      <span class="track-share" data-share></span>
+      <button type="button" class="btn-remove" data-remove>✕ הסרה</button>
+    </div>
+    <div class="fields">
+      <label class="field f-type"><span>סוג מסלול</span><select data-k="type"></select></label>
+      <label class="field"><span>סכום (₪)</span><input data-k="amount" type="text" inputmode="numeric" autocomplete="off"></label>
+      <label class="field"><span>שיטת החזר</span><select data-k="method"></select></label>
+      <label class="field"><span>תקופה (שנים)</span><input data-k="years" type="number" min="1" max="40" step="any" inputmode="decimal"></label>
+      <label class="field"><span>תקופה (חודשים)</span><input data-k="months" type="number" min="12" max="480" step="1" inputmode="numeric"><span class="hint" data-term></span></label>
+      <label class="field f-rate"><span>ריבית שנתית (%)</span><input data-k="rate" type="number" min="0" max="30" step="0.05" inputmode="decimal"></label>
+    </div>
+  </div>
+</template>
+
+<script>
+(() => {
+  'use strict';
+
+  // ---------- Config ----------
+  const TRACKS = {
+    prime:  { name: 'פריים',                         linked: false, rate: 5.0 },
+    kalatz: { name: 'קבועה לא צמודה (קל״צ)',          linked: false, rate: 4.9 },
+    katz:   { name: 'קבועה צמודה (ק״צ)',              linked: true,  rate: 3.4 },
+    matz:   { name: 'משתנה כל 5 שנים צמודה (מ״צ)',     linked: true,  rate: 3.6 },
+    malatz: { name: 'משתנה כל 5 שנים לא צמודה (מל״צ)', linked: false, rate: 4.8 },
+  };
+  const METHODS = { spitzer: 'שפיצר', equal: 'קרן שווה', bullet: 'בוליט' };
+  const MAX_TRACKS = 6;
+  const STORE = 'mortgage-calc:v1';
+  const SERIES = [
+    { k: 'principal', label: 'קרן',    color: 'var(--s1)' },
+    { k: 'interest',  label: 'ריבית',  color: 'var(--s2)' },
+    { k: 'linkage',   label: 'הצמדה', color: 'var(--s3)' },
+  ];
+
+  const fmtNum = new Intl.NumberFormat('he-IL', { maximumFractionDigits: 0 });
+  const fmtILS = new Intl.NumberFormat('he-IL', { style: 'currency', currency: 'ILS', minimumFractionDigits: 0, maximumFractionDigits: 0 });
+  const fmt2 = new Intl.NumberFormat('he-IL', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const ils = v => fmtILS.format(Math.round(v));
+  const n0 = v => fmtNum.format(Math.round(v));
+  // Monthly payments are shown to the agora, as on a bank statement.
+  const fmtILS2 = new Intl.NumberFormat('he-IL', { style: 'currency', currency: 'ILS', minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const ils2 = v => fmtILS2.format(v);
+  const n2 = v => fmt2.format(v);
+
+  const $ = (s, el = document) => el.querySelector(s);
+  const num = (v, d = NaN) => (v === '' || v === null || v === undefined) ? d : (Number.isFinite(Number(v)) ? Number(v) : d);
+
+  // ---------- State ----------
+  const DEFAULT_NAMES = ['לווה א', 'לווה ב'];
+  const MAX_NAME = 30;
+  const mk = (type, amount, months = 300) => ({ type, amount, method: 'spitzer', months, rate: TRACKS[type].rate });
+  const defSplit = () => ({ on: false, pct: 50, names: [...DEFAULT_NAMES] });
+  const defaults = () => ({ cpi: 2.5, tracks: [mk('prime', 300000), mk('kalatz', 300000), mk('matz', 300000)], split: defSplit() });
+
+  function loadSplit(x) {
+    if (!x || typeof x !== 'object') return defSplit();
+    const names = Array.isArray(x.names) ? x.names : [];
+    return {
+      on: x.on === true,
+      pct: num(x.pct, 50),
+      names: DEFAULT_NAMES.map((d, i) => typeof names[i] === 'string' ? names[i].slice(0, MAX_NAME) : d),
+    };
+  }
+
+  function load() {
+    try {
+      const s = JSON.parse(localStorage.getItem(STORE));
+      if (!s || !Array.isArray(s.tracks) || !s.tracks.length) return null;
+      return {
+        cpi: num(s.cpi, 2.5),
+        split: loadSplit(s.split),
+        tracks: s.tracks.slice(0, MAX_TRACKS).map(t => ({
+          type: TRACKS[t.type] ? t.type : 'prime',
+          amount: num(t.amount),
+          method: METHODS[t.method] ? t.method : 'spitzer',
+          // Older saves stored whole years only.
+          months: t.months !== undefined ? num(t.months) : Math.round(num(t.years) * 12),
+          rate: num(t.rate),
+        })),
+      };
+    } catch { return null; }
+  }
+  function save() { try { localStorage.setItem(STORE, JSON.stringify(state)); } catch { /* private mode */ } }
+
+  let state = load() || defaults();
+
+  // ---------- Validation ----------
+  const okAmount = v => Number.isFinite(v) && v >= 1 && v <= 1e9;
+  const okMonths = v => Number.isInteger(v) && v >= 12 && v <= 480;
+  // Years shown for a month count: up to 2 decimals, no trailing zeros (270 → "22.5", 250 → "20.83").
+  const yearsStr = m => String(Number((m / 12).toFixed(2)));
+  function termLabel(m) {
+    if (m % 12 === 0) return m === 12 ? 'שנה אחת' : `${m / 12} שנים`;
+    return `${m} חודשים (${yearsStr(m)} שנים)`;
+  }
+  const okRate = v => Number.isFinite(v) && v >= 0 && v <= 30;
+  const okCpi = v => Number.isFinite(v) && v >= -5 && v <= 20;
+  const usesCpi = () => state.tracks.some(t => TRACKS[t.type].linked);
+  const isValid = t => okAmount(t.amount) && okMonths(t.months) && okRate(t.rate) && (!TRACKS[t.type].linked || okCpi(state.cpi));
+  const okPct = v => Number.isFinite(v) && v >= 0 && v <= 100;
+  const splitActive = () => state.split.on && okPct(state.split.pct);
+
+  // ---------- Paying co-borrower split ----------
+  const fmtPct = new Intl.NumberFormat('he-IL', { maximumFractionDigits: 1 });
+  const nm = i => (state.split.names[i] || '').trim() || DEFAULT_NAMES[i];
+  // Split that always adds up to the rounded total: [main borrower, paying borrower].
+  // dec = 0 rounds to whole shekels, dec = 2 to agorot.
+  function splitPair(v, dec = 0) {
+    const f = 10 ** dec;
+    const total = Math.round(v * f);
+    const b = Math.round(v * f * state.split.pct / 100);
+    return [(total - b) / f, b / f];
+  }
+
+  // ---------- Math ----------
+  // Monthly schedule. For CPI-linked tracks the balance is indexed every month before the payment;
+  // the principal repaid is split into its original-shekel part ("principal") and the indexation part ("linkage"),
+  // so payment = principal + interest + linkage, and the principal column sums to the loan amount.
+  //
+  // Israeli bank rounding conventions:
+  //  • monthly rate = nominal annual rate ÷ 12, a full month of interest in every period;
+  //  • the Spitzer payment is rounded UP to the next agora and stays fixed (on linked tracks it moves with the index);
+  //  • each month's interest is rounded to the nearest agora, and principal repaid = payment − interest;
+  //  • the last payment clears whatever balance is left.
+  // Money is kept in whole agorot so no floating-point drift builds up.
+  function amortize(t, cpi) {
+    const n = t.months;
+    const r = t.rate / 100 / 12;
+    const m = TRACKS[t.type].linked ? Math.pow(1 + cpi / 100, 1 / 12) - 1 : 0;
+    const P = Math.round(t.amount * 100); // agorot
+    const basePay = r === 0 ? P / n : P * r / (1 - Math.pow(1 + r, -n)); // exact Spitzer payment before indexation, agorot
+    const ceilAg = x => Math.ceil(x - 1e-6); // round up to the agora, ignoring float noise
+    const rows = new Array(n);
+    let bal = P, index = 1;
+    let base = P; // the part of `bal` that is original (unindexed) principal
+    for (let k = 1; k <= n; k++) {
+      bal += Math.round(bal * m); // monthly indexation (0 for unlinked tracks)
+      index *= 1 + m;
+      const interest = Math.round(bal * r);
+      const left = n - k + 1;
+      let paid; // principal repaid this month, including its indexation, agorot
+      if (k === n) paid = bal;
+      else if (t.method === 'equal') paid = Math.round(bal / left);
+      else if (t.method === 'bullet') paid = 0;
+      else paid = ceilAg(basePay * index) - interest;
+      paid = Math.min(Math.max(paid, 0), bal);
+      // Split what was repaid into original principal and linkage, in proportion to the balance.
+      const principal = k === n ? base : (bal > 0 ? paid * base / bal : 0);
+      base -= principal;
+      bal -= paid;
+      rows[k - 1] = {
+        payment: (paid + interest) / 100,
+        principal: principal / 100,
+        interest: interest / 100,
+        linkage: (paid - principal) / 100,
+        balance: bal / 100,
+      };
+    }
+    return rows;
+  }
+
+  function combine(list) {
+    const n = Math.max(...list.map(r => r.length));
+    const out = Array.from({ length: n }, () => ({ payment: 0, principal: 0, interest: 0, linkage: 0, balance: 0 }));
+    for (const rows of list) {
+      rows.forEach((x, i) => {
+        const o = out[i];
+        o.payment += x.payment; o.principal += x.principal; o.interest += x.interest;
+        o.linkage += x.linkage; o.balance += x.balance;
+      });
+    }
+    return out;
+  }
+
+  function summarize(rows) {
+    let total = 0, interest = 0, linkage = 0, principal = 0, max = -1, maxAt = 0;
+    rows.forEach((x, i) => {
+      total += x.payment; interest += x.interest; linkage += x.linkage; principal += x.principal;
+      if (x.payment > max + 0.005) { max = x.payment; maxAt = i; }
+    });
+    return { first: rows[0].payment, max, maxAt, total, interest, linkage, principal };
+  }
+
+  function byYear(rows) {
+    const out = [];
+    for (let i = 0; i < rows.length; i += 12) {
+      const chunk = rows.slice(i, i + 12);
+      // months: how many months this year has (the last year of an odd-length term is shorter).
+      const y = { months: chunk.length, payment: 0, principal: 0, interest: 0, linkage: 0, balance: chunk[chunk.length - 1].balance };
+      for (const x of chunk) { y.payment += x.payment; y.principal += x.principal; y.interest += x.interest; y.linkage += x.linkage; }
+      out.push(y);
+    }
+    return out;
+  }
+
+  // ---------- Inputs UI ----------
+  const tracksEl = $('#tracks');
+  const tpl = $('#track-tpl');
+  const cpiEl = $('#cpi');
+
+  function fillSelect(sel, map, value, labelOf) {
+    sel.textContent = '';
+    for (const [k, v] of Object.entries(map)) {
+      const o = document.createElement('option');
+      o.value = k; o.textContent = labelOf(v);
+      sel.append(o);
+    }
+    sel.value = value;
+  }
+
+  function renderTracks() {
+    tracksEl.textContent = '';
+    state.tracks.forEach((t, i) => {
+      const node = tpl.content.firstElementChild.cloneNode(true);
+      node.dataset.i = i;
+      $('[data-num]', node).textContent = i + 1;
+      fillSelect($('[data-k="type"]', node), TRACKS, t.type, v => v.name);
+      fillSelect($('[data-k="method"]', node), METHODS, t.method, v => v);
+      $('[data-k="amount"]', node).value = okAmount(t.amount) ? n0(t.amount) : '';
+      $('[data-k="months"]', node).value = Number.isFinite(t.months) ? t.months : '';
+      $('[data-k="years"]', node).value = Number.isFinite(t.months) ? yearsStr(t.months) : '';
+      $('[data-k="rate"]', node).value = Number.isFinite(t.rate) ? t.rate : '';
+      const rm = $('[data-remove]', node);
+      rm.disabled = state.tracks.length === 1;
+      rm.setAttribute('aria-label', `הסרת מסלול ${i + 1}`);
+      tracksEl.append(node);
+      markTrack(node, t);
+    });
+    cpiEl.value = Number.isFinite(state.cpi) ? state.cpi : '';
+    $('#add-track').disabled = state.tracks.length >= MAX_TRACKS;
+    renderScheduleOptions();
+  }
+
+  function markTrack(node, t) {
+    const flag = (k, ok) => $(`[data-k="${k}"]`, node).setAttribute('aria-invalid', String(!ok));
+    flag('amount', okAmount(t.amount));
+    flag('years', okMonths(t.months));
+    flag('months', okMonths(t.months));
+    flag('rate', okRate(t.rate));
+    $('[data-term]', node).textContent = okMonths(t.months) ? '' : 'בין 12 ל-480 חודשים';
+  }
+
+  tracksEl.addEventListener('input', e => {
+    const el = e.target, k = el.dataset.k;
+    if (!k) return;
+    const node = el.closest('.track');
+    const t = state.tracks[+node.dataset.i];
+    if (k === 'amount') t.amount = num(el.value.replace(/[^\d.]/g, ''));
+    else if (k === 'type') {
+      t.type = el.value;
+      t.rate = TRACKS[t.type].rate;
+      $('[data-k="rate"]', node).value = t.rate;
+      renderScheduleOptions();
+    }
+    else if (k === 'method') t.method = el.value;
+    // Term: months are stored; only the partner field is rewritten so the caret in this one stays put.
+    else if (k === 'years') {
+      const y = num(el.value);
+      t.months = Number.isFinite(y) ? Math.round(y * 12) : NaN;
+      $('[data-k="months"]', node).value = Number.isFinite(t.months) ? t.months : '';
+    }
+    else if (k === 'months') {
+      t.months = num(el.value);
+      $('[data-k="years"]', node).value = Number.isFinite(t.months) ? yearsStr(t.months) : '';
+    }
+    else t[k] = num(el.value);
+    markTrack(node, t);
+    update();
+  });
+  tracksEl.addEventListener('focusout', e => {
+    const el = e.target, k = el.dataset.k;
+    if (k !== 'amount' && k !== 'years') return;
+    const t = state.tracks[+el.closest('.track').dataset.i];
+    if (k === 'amount' && okAmount(t.amount)) el.value = n0(t.amount);
+    // Snap the years field to the stored month count (e.g. 20.8 → 250 months → "20.83").
+    if (k === 'years' && Number.isFinite(t.months)) el.value = yearsStr(t.months);
+  });
+  tracksEl.addEventListener('click', e => {
+    const btn = e.target.closest('[data-remove]');
+    if (!btn || state.tracks.length === 1) return;
+    state.tracks.splice(+btn.closest('.track').dataset.i, 1);
+    renderTracks();
+    update();
+    $('#add-track').focus();
+  });
+  $('#add-track').addEventListener('click', () => {
+    if (state.tracks.length >= MAX_TRACKS) return;
+    const last = state.tracks[state.tracks.length - 1];
+    state.tracks.push(mk('kalatz', 100000, okMonths(last && last.months) ? last.months : 300));
+    renderTracks();
+    update();
+    const rows = tracksEl.querySelectorAll('.track');
+    $('[data-k="amount"]', rows[rows.length - 1]).focus();
+  });
+  cpiEl.addEventListener('input', () => {
+    state.cpi = num(cpiEl.value);
+    cpiEl.setAttribute('aria-invalid', String(!okCpi(state.cpi)));
+    update();
+  });
+
+  const splitOnEl = $('#split-on');
+  const splitFieldsEl = $('#split-fields');
+  const splitPctEl = $('#split-pct');
+  const splitRangeEl = $('#split-range');
+
+  function renderSplitInputs() {
+    const sp = state.split;
+    splitOnEl.checked = sp.on;
+    $('[data-s="name0"]').value = sp.names[0];
+    $('[data-s="name1"]').value = sp.names[1];
+    splitPctEl.value = Number.isFinite(sp.pct) ? sp.pct : '';
+    if (okPct(sp.pct)) splitRangeEl.value = sp.pct;
+    syncSplitUI();
+  }
+
+  function syncSplitUI() {
+    const sp = state.split;
+    splitFieldsEl.hidden = !sp.on;
+    $('#split-pct-label').textContent = `החלק של ${nm(1)} בהחזר (%)`;
+    const ok = okPct(sp.pct);
+    splitPctEl.setAttribute('aria-invalid', String(!ok));
+    $('#split-readout').textContent = ok
+      ? `${nm(0)}: ${fmtPct.format(100 - sp.pct)}% · ${nm(1)}: ${fmtPct.format(sp.pct)}%`
+      : 'יש להזין אחוז בין 0 ל-100';
+  }
+
+  splitOnEl.addEventListener('change', () => {
+    state.split.on = splitOnEl.checked;
+    syncSplitUI();
+    update();
+  });
+  splitFieldsEl.addEventListener('input', e => {
+    const el = e.target, k = el.dataset.s;
+    if (!k) return;
+    const sp = state.split;
+    if (k === 'name0' || k === 'name1') sp.names[+k.slice(-1)] = el.value.slice(0, MAX_NAME);
+    else if (k === 'range') { sp.pct = Number(el.value); splitPctEl.value = sp.pct; }
+    else if (k === 'pct') { sp.pct = num(el.value); if (okPct(sp.pct)) splitRangeEl.value = sp.pct; }
+    syncSplitUI();
+    update();
+  });
+
+  // ---------- Results ----------
+  let current = null; // { valid: [{i, t, rows, sum}], mix, mixSum }
+
+  function update() {
+    save();
+    const valid = [];
+    const skipped = [];
+    state.tracks.forEach((t, i) => {
+      if (!isValid(t)) { skipped.push(i + 1); return; }
+      const rows = amortize(t, state.cpi);
+      valid.push({ i, t, rows, sum: summarize(rows) });
+    });
+
+    const totalAmount = valid.reduce((a, v) => a + v.t.amount, 0);
+    $('#total-loan').textContent = totalAmount ? ils(totalAmount) : '—';
+    tracksEl.querySelectorAll('.track').forEach(node => {
+      const t = state.tracks[+node.dataset.i];
+      $('[data-share]', node).textContent = (isValid(t) && totalAmount) ? `${Math.round(t.amount / totalAmount * 100)}% מההלוואה` : '';
+    });
+    cpiEl.closest('.field').style.opacity = usesCpi() ? '' : '.55';
+
+    const cpiBad = usesCpi() && !okCpi(state.cpi);
+    $('#warn').textContent = skipped.length
+      ? `${skipped.length === 1 ? 'מסלול' : 'מסלולים'} ${skipped.join(', ')} לא ${skipped.length === 1 ? 'נכלל' : 'נכללו'} בחישוב: ` +
+        (cpiBad ? 'יש להזין מדד שנתי צפוי בין ‎-5 ל-20.' : 'יש להשלים סכום, תקופה (12–480 חודשים) וריבית (0–30%).')
+      : '';
+
+    const has = valid.length > 0;
+    $('#results').hidden = !has;
+    $('#empty').hidden = has;
+    $('#chart-card').hidden = !has;
+    $('#sched-card').hidden = !has;
+    $('#copy').disabled = !has;
+    if (!has) { current = null; return; }
+
+    const mix = combine(valid.map(v => v.rows));
+    const mixSum = summarize(mix);
+    current = { valid, mix, mixSum, totalAmount };
+
+    renderTiles();
+    renderSplit();
+    renderTrackTable();
+    renderChart();
+    renderSchedule();
+  }
+
+  function renderSplit() {
+    const box = $('#split-results');
+    box.hidden = !splitActive();
+    if (box.hidden) return;
+    const s = current.mixSum, p = state.split.pct;
+    $('#split-h0').textContent = `${nm(0)} · ${fmtPct.format(100 - p)}%`;
+    $('#split-h1').textContent = `${nm(1)} · ${fmtPct.format(p)}%`;
+    // [label, value, show agorot?]: monthly payments to the agora, totals in whole shekels.
+    const rows = [['החזר חודשי ראשון', s.first, true], ['החזר חודשי מקסימלי', s.max, true], ['סך ריבית', s.interest, false]];
+    if (s.linkage > 0.5) rows.push(['סך הצמדה', s.linkage, false]);
+    rows.push(['סך כל ההחזרים', s.total, false]);
+    const body = $('#split-rows');
+    body.textContent = '';
+    for (const [label, v, agorot] of rows) {
+      const [a, b] = splitPair(v, agorot ? 2 : 0);
+      const money = agorot ? ils2 : ils;
+      const tr = document.createElement('tr');
+      const th = document.createElement('th');
+      th.scope = 'row';
+      th.textContent = label;
+      tr.append(th, td(money(a), 'num'), td(money(b), 'num'));
+      body.append(tr);
+    }
+  }
+
+  function renderTiles() {
+    const { mixSum: s, totalAmount, mix } = current;
+    $('#t-first').textContent = ils2(s.first);
+    $('#t-first-note').textContent = `להלוואה של ${ils(totalAmount)} ל-${termLabel(mix.length)}`;
+    $('#t-max').textContent = ils2(s.max);
+    $('#t-max-note').textContent = s.maxAt === 0
+      ? 'זהה להחזר הראשון'
+      : `בחודש ${s.maxAt + 1} (שנה ${Math.floor(s.maxAt / 12) + 1})`;
+    $('#t-interest').textContent = ils(s.interest);
+    $('#t-linkage').textContent = ils(s.linkage);
+    $('#t-linkage-note').textContent = usesCpi() ? `לפי מדד של ${state.cpi}% בשנה` : 'אין מסלולים צמודים';
+    $('#t-total').textContent = ils(s.total);
+    $('#t-per').textContent = `${fmt2.format(s.total / totalAmount)} ₪`;
+  }
+
+  function td(text, cls) {
+    const c = document.createElement('td');
+    c.textContent = text;
+    if (cls) c.className = cls;
+    return c;
+  }
+
+  function renderTrackTable() {
+    const body = $('#track-rows');
+    body.textContent = '';
+    for (const { i, t, sum } of current.valid) {
+      const tr = document.createElement('tr');
+      const name = td(`${i + 1}. ${TRACKS[t.type].name}`);
+      tr.append(
+        name,
+        td(n0(t.amount), 'num'),
+        td(`${METHODS[t.method]}, ${termLabel(t.months)}`),
+        td(`${t.rate}%`, 'num'),
+        td(n2(sum.first), 'num'),
+        td(n2(sum.max), 'num'),
+        td(n0(sum.interest), 'num'),
+        td(n0(sum.linkage), 'num'),
+        td(n0(sum.total), 'num'),
+      );
+      body.append(tr);
+    }
+  }
+
+  // ---------- Chart ----------
+  const chartEl = $('#chart');
+  const tipEl = $('#tip');
+  const SVGNS = 'http://www.w3.org/2000/svg';
+  const svgEl = (tag, attrs = {}) => {
+    const e = document.createElementNS(SVGNS, tag);
+    for (const k in attrs) e.setAttribute(k, attrs[k]);
+    return e;
+  };
+
+  function niceScale(maxV, count) {
+    if (!(maxV > 0)) return { step: 1, max: 1 };
+    const raw = maxV / count;
+    const mag = Math.pow(10, Math.floor(Math.log10(raw)));
+    const norm = raw / mag;
+    const nice = norm <= 1 ? 1 : norm <= 2 ? 2 : norm <= 2.5 ? 2.5 : norm <= 5 ? 5 : 10;
+    const step = nice * mag;
+    return { step, max: Math.ceil(maxV / step - 1e-9) * step };
+  }
+
+  function topRounded(x, y, w, h, r) {
+    r = Math.min(r, h, w / 2);
+    return `M${x},${y + h}V${y + r}Q${x},${y} ${x + r},${y}H${x + w - r}Q${x + w},${y} ${x + w},${y + r}V${y + h}Z`;
+  }
+
+  let chartState = null;
+
+  function renderChart() {
+    const old = chartEl.querySelector('svg');
+    if (old) old.remove();
+    hideTip();
+    if (!current) return;
+
+    const series = SERIES.filter(s => s.k !== 'linkage' || current.mixSum.linkage > 0.5);
+    const data = byYear(current.mix).map(y => ({
+      payment: y.payment / y.months, principal: y.principal / y.months, interest: y.interest / y.months, linkage: y.linkage / y.months,
+    }));
+
+    // Legend
+    const legend = $('#legend');
+    legend.textContent = '';
+    for (const s of series) {
+      const li = document.createElement('li');
+      const sw = document.createElement('i');
+      sw.style.background = s.color;
+      li.append(sw, document.createTextNode(s.label));
+      legend.append(li);
+    }
+
+    const W = Math.max(280, chartEl.clientWidth), H = 300;
+    const m = { t: 10, r: 8, b: 28, l: 58 };
+    const pw = W - m.l - m.r, ph = H - m.t - m.b;
+    const { step, max } = niceScale(Math.max(...data.map(d => d.payment)), 5);
+    const y = v => m.t + ph - (v / max) * ph;
+    const band = pw / data.length;
+    const bw = Math.max(2, Math.min(24, band - 2));
+
+    const svg = svgEl('svg', { viewBox: `0 0 ${W} ${H}`, width: W, height: H, tabindex: '0', role: 'img' });
+    const first = data[0], lastD = data[data.length - 1];
+    svg.setAttribute('aria-label',
+      `תרשים עמודות: החזר חודשי ממוצע לפי שנה. שנה 1: ${n0(first.payment)} ש״ח, שנה ${data.length}: ${n0(lastD.payment)} ש״ח. ` +
+      'אפשר לעבור בין השנים עם החיצים. הנתונים המלאים מופיעים בלוח הסילוקין.');
+
+    // Grid + y ticks
+    const grid = svgEl('g', { class: 'grid' });
+    for (let v = step; v <= max + 1e-6; v += step) {
+      grid.append(svgEl('line', { x1: m.l, x2: W - m.r, y1: y(v), y2: y(v) }));
+    }
+    svg.append(grid);
+    for (let v = 0; v <= max + 1e-6; v += step) {
+      const tx = svgEl('text', { x: m.l - 8, y: y(v), 'text-anchor': 'end', 'dominant-baseline': 'middle' });
+      tx.textContent = fmtNum.format(v);
+      svg.append(tx);
+    }
+
+    // Bars
+    const barsG = svgEl('g');
+    const bars = data.map((d, i) => {
+      const g = svgEl('g', { class: 'bar' });
+      const x = m.l + band * i + (band - bw) / 2;
+      const parts = series.map(s => ({ s, v: d[s.k] })).filter(p => p.v * ph / max >= 0.5);
+      let base = m.t + ph;
+      parts.forEach((p, j) => {
+        const h = (p.v / max) * ph;
+        const gap = j > 0 ? 2 : 0;          // surface gap between stacked segments
+        const top = base - h;
+        const segH = h - gap;
+        if (segH > 0) {
+          const isTop = j === parts.length - 1;
+          const el = isTop
+            ? svgEl('path', { d: topRounded(x, top, bw, segH, 4), fill: p.s.color })
+            : svgEl('rect', { x, y: top, width: bw, height: segH, fill: p.s.color });
+          g.append(el);
+        }
+        base = top;
+      });
+      barsG.append(g);
+      return g;
+    });
+    svg.append(barsG);
+
+    // Baseline
+    svg.append(svgEl('line', { class: 'baseline', x1: m.l, x2: W - m.r, y1: m.t + ph, y2: m.t + ph }));
+
+    // X labels
+    const every = [1, 2, 5, 10].find(e => band * e >= 26) || 10;
+    data.forEach((_, i) => {
+      const yr = i + 1;
+      if (yr !== 1 && yr % every !== 0) return;
+      const tx = svgEl('text', { x: m.l + band * (i + 0.5), y: H - 8, 'text-anchor': 'middle' });
+      tx.textContent = yr;
+      svg.append(tx);
+    });
+
+    chartEl.insertBefore(svg, tipEl);
+    chartState = { svg, bars, data, series, m, band, pw, ph, W, max, active: -1 };
+
+    svg.addEventListener('pointermove', e => {
+      const r = svg.getBoundingClientRect();
+      const px = (e.clientX - r.left) * (W / r.width);
+      const i = Math.floor((px - m.l) / band);
+      if (px < m.l || i < 0 || i >= data.length) { hideTip(); return; }
+      showTip(i);
+    });
+    svg.addEventListener('pointerleave', hideTip);
+    svg.addEventListener('focus', () => showTip(Math.max(0, chartState.active)));
+    svg.addEventListener('blur', hideTip);
+    svg.addEventListener('keydown', e => {
+      const cs = chartState;
+      let i = cs.active < 0 ? 0 : cs.active;
+      if (e.key === 'ArrowRight') i++;
+      else if (e.key === 'ArrowLeft') i--;
+      else if (e.key === 'Home') i = 0;
+      else if (e.key === 'End') i = cs.data.length - 1;
+      else if (e.key === 'Escape') { hideTip(); return; }
+      else return;
+      e.preventDefault();
+      showTip(Math.min(cs.data.length - 1, Math.max(0, i)));
+    });
+  }
+
+  function showTip(i) {
+    const cs = chartState;
+    if (!cs) return;
+    if (cs.active >= 0 && cs.bars[cs.active]) cs.bars[cs.active].classList.remove('on');
+    cs.active = i;
+    cs.bars[i].classList.add('on');
+    cs.svg.classList.add('hovering');
+
+    const d = cs.data[i];
+    tipEl.textContent = '';
+    const title = document.createElement('div');
+    title.className = 't';
+    title.textContent = `שנה ${i + 1} · החזר חודשי ממוצע`;
+    tipEl.append(title);
+    const row = (value, label, color, cls) => {
+      const r = document.createElement('div');
+      r.className = 'row' + (cls ? ' ' + cls : '');
+      const b = document.createElement('b');
+      b.textContent = ils(value);
+      const s = document.createElement('span');
+      if (color) {
+        const k = document.createElement('i');
+        k.className = 'key';
+        k.style.background = color;
+        s.append(k);
+      }
+      s.append(document.createTextNode(label));
+      r.append(b, s);
+      tipEl.append(r);
+    };
+    for (const s of cs.series) row(d[s.k], s.label, s.color);
+    row(d.payment, 'סה״כ', null, 'total');
+    if (splitActive()) {
+      const [a, b] = splitPair(d.payment);
+      row(a, nm(0), null, 'sep');
+      row(b, nm(1), null);
+    }
+
+    tipEl.classList.add('show');
+    const tw = tipEl.offsetWidth, th = tipEl.offsetHeight;
+    const cx = cs.m.l + cs.band * (i + 0.5);
+    let left = cx + 14;
+    if (left + tw > cs.W) left = cx - 14 - tw;
+    left = Math.max(0, left);
+    const barTop = cs.m.t + cs.ph - (d.payment / cs.max) * cs.ph;
+    const top = Math.max(0, Math.min(barTop - th / 2, cs.m.t + cs.ph - th));
+    tipEl.style.transform = `translate(${left}px, ${top}px)`;
+  }
+
+  function hideTip() {
+    tipEl.classList.remove('show');
+    const cs = chartState;
+    if (!cs) return;
+    cs.svg.classList.remove('hovering');
+    if (cs.active >= 0 && cs.bars[cs.active]) cs.bars[cs.active].classList.remove('on');
+  }
+
+  let resizeRaf = 0, lastWidth = 0;
+  new ResizeObserver(() => {
+    const w = chartEl.clientWidth;
+    if (w === lastWidth) return;
+    lastWidth = w;
+    cancelAnimationFrame(resizeRaf);
+    resizeRaf = requestAnimationFrame(() => { if (current) renderChart(); });
+  }).observe(chartEl);
+
+  // ---------- Schedule ----------
+  const schedSel = $('#sched-track');
+
+  function renderScheduleOptions() {
+    const prev = schedSel.value;
+    schedSel.textContent = '';
+    const add = (v, label) => {
+      const o = document.createElement('option');
+      o.value = v; o.textContent = label;
+      schedSel.append(o);
+    };
+    add('all', 'כל התמהיל');
+    state.tracks.forEach((t, i) => add(String(i), `מסלול ${i + 1}: ${TRACKS[t.type].name}`));
+    schedSel.value = [...schedSel.options].some(o => o.value === prev) ? prev : 'all';
+  }
+
+  function scheduleData() {
+    const sel = schedSel.value;
+    let rows = current.mix;
+    let label = 'כל התמהיל';
+    if (sel !== 'all') {
+      const v = current.valid.find(x => String(x.i) === sel);
+      if (v) { rows = v.rows; label = `מסלול ${v.i + 1}`; }
+    }
+    const period = document.querySelector('input[name="period"]:checked').value;
+    return { rows: period === 'year' ? byYear(rows) : rows, period, label, sum: summarize(rows) };
+  }
+
+  function renderSchedule() {
+    const { rows, period, sum } = scheduleData();
+    const showLinkage = sum.linkage > 0.5;
+    const showSplit = splitActive();
+    document.querySelectorAll('.col-linkage').forEach(el => { el.hidden = !showLinkage; });
+    document.querySelectorAll('.col-split').forEach(el => { el.hidden = !showSplit; });
+    $('#sched-period-col').textContent = period === 'year' ? 'שנה' : 'חודש';
+    $('#sched-h0').textContent = `חלק ${nm(0)}`;
+    $('#sched-h1').textContent = `חלק ${nm(1)}`;
+    // Monthly view to the agora (like a bank statement); yearly sums in whole shekels.
+    const monthly = period === 'month';
+    const f = monthly ? n2 : n0;
+    const splitCells = (tr, v) => {
+      if (!showSplit) return;
+      const [a, b] = splitPair(v, monthly ? 2 : 0);
+      tr.append(td(f(a), 'num'), td(f(b), 'num'));
+    };
+
+    const body = $('#sched-rows');
+    const frag = document.createDocumentFragment();
+    rows.forEach((x, i) => {
+      const tr = document.createElement('tr');
+      tr.append(td(String(i + 1)), td(f(x.payment), 'num'));
+      splitCells(tr, x.payment);
+      tr.append(td(f(x.principal), 'num'), td(f(x.interest), 'num'));
+      if (showLinkage) tr.append(td(f(x.linkage), 'num'));
+      tr.append(td(f(x.balance), 'num'));
+      frag.append(tr);
+    });
+    body.textContent = '';
+    body.append(frag);
+
+    const foot = $('#sched-foot');
+    foot.textContent = '';
+    const tr = document.createElement('tr');
+    tr.append(td('סה״כ'), td(f(sum.total), 'num'));
+    splitCells(tr, sum.total);
+    tr.append(td(f(sum.principal), 'num'), td(f(sum.interest), 'num'));
+    if (showLinkage) tr.append(td(f(sum.linkage), 'num'));
+    tr.append(td(''));
+    foot.append(tr);
+  }
+
+  schedSel.addEventListener('change', renderSchedule);
+  document.querySelectorAll('input[name="period"]').forEach(r => r.addEventListener('change', renderSchedule));
+
+  // Quote a CSV cell; neutralise a leading formula character so spreadsheets show it as text.
+  const csvCell = v => {
+    let t = String(v);
+    if (/^[=+\-@]/.test(t)) t = "'" + t;
+    return '"' + t.replace(/"/g, '""') + '"';
+  };
+
+  $('#csv').addEventListener('click', () => {
+    if (!current) return;
+    const { rows, period, label } = scheduleData();
+    const showSplit = splitActive();
+    const pct = state.split.pct;
+    const r2 = v => (Math.round(v * 100) / 100).toFixed(2);
+    const head = [period === 'year' ? 'שנה' : 'חודש', 'החזר'];
+    if (showSplit) head.push(`חלק ${nm(0)}`, `חלק ${nm(1)}`);
+    head.push('קרן', 'ריבית', 'הצמדה', 'יתרה לסילוק');
+    const lines = [head.map(csvCell).join(',')];
+    rows.forEach((x, i) => {
+      const cells = [i + 1, r2(x.payment)];
+      if (showSplit) {
+        const b = Math.round(x.payment * pct) / 100; // paying borrower, in agorot precision
+        cells.push((Math.round(x.payment * 100) / 100 - b).toFixed(2), b.toFixed(2));
+      }
+      cells.push(r2(x.principal), r2(x.interest), r2(x.linkage), r2(x.balance));
+      lines.push(cells.join(','));
+    });
+    const blob = new Blob(['\uFEFF' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = `לוח-סילוקין-${label.replace(/\s+/g, '-')}-${period === 'year' ? 'שנתי' : 'חודשי'}.csv`;
+    document.body.append(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  });
+
+  // ---------- Copy as text ----------
+  function summaryText() {
+    const { valid, mix, mixSum: s, totalAmount } = current;
+    const L = [];
+    L.push(`מחשבון משכנתא · סיכום (${new Date().toLocaleDateString('he-IL')})`);
+
+    L.push('', 'תמהיל המשכנתא');
+    for (const { i, t, sum } of valid) {
+      L.push(`${i + 1}. ${TRACKS[t.type].name}: ${ils(t.amount)} · ${METHODS[t.method]} · ${termLabel(t.months)} · ריבית ${t.rate}%`);
+      L.push(`   החזר ראשון ${ils2(sum.first)} · החזר מקסימלי ${ils2(sum.max)} · סך החזר ${ils(sum.total)}`);
+    }
+    if (valid.some(v => TRACKS[v.t.type].linked)) L.push(`מדד שנתי צפוי: ${state.cpi}%`);
+    L.push(`סך ההלוואה: ${ils(totalAmount)}`);
+    const warn = $('#warn').textContent;
+    if (warn) L.push(warn);
+
+    L.push('', 'סיכום');
+    L.push(`החזר חודשי ראשון: ${ils2(s.first)}`);
+    L.push(`החזר חודשי מקסימלי: ${ils2(s.max)}` +
+      (s.maxAt === 0 ? ' (זהה להחזר הראשון)' : ` (בחודש ${s.maxAt + 1}, שנה ${Math.floor(s.maxAt / 12) + 1})`));
+    L.push(`סך תשלומי ריבית: ${ils(s.interest)}`);
+    if (s.linkage > 0.5) L.push(`סך הפרשי הצמדה: ${ils(s.linkage)}`);
+    L.push(`סך כל ההחזרים: ${ils(s.total)}`);
+    L.push(`החזר לכל ₪1 שנלווה: ${fmt2.format(s.total / totalAmount)} ₪`);
+
+    const split = splitActive();
+    if (split) {
+      const p = state.split.pct;
+      const [f0, f1] = splitPair(s.first, 2), [m0, m1] = splitPair(s.max, 2), [t0, t1] = splitPair(s.total);
+      L.push('', 'חלוקה בין הלווים');
+      L.push(`${nm(0)} (${fmtPct.format(100 - p)}%): החזר ראשון ${ils2(f0)} · מקסימלי ${ils2(m0)} · סך החזרים ${ils(t0)}`);
+      L.push(`${nm(1)} (${fmtPct.format(p)}%): החזר ראשון ${ils2(f1)} · מקסימלי ${ils2(m1)} · סך החזרים ${ils(t1)}`);
+    }
+
+    L.push('', 'החזר חודשי ממוצע לפי שנה');
+    byYear(mix).forEach((y, i) => {
+      const avg = y.payment / y.months;
+      let line = `שנה ${i + 1}: ${ils(avg)}`;
+      if (split) {
+        const [a, b] = splitPair(avg);
+        line += ` (${nm(0)} ${ils(a)} · ${nm(1)} ${ils(b)})`;
+      }
+      L.push(line);
+    });
+
+    L.push('', 'החישוב להמחשה בלבד. לא כולל ביטוחים ועמלות.');
+    return L.join('\n');
+  }
+
+  async function copyText(text) {
+    try {
+      if (navigator.clipboard && window.isSecureContext) {
+        await navigator.clipboard.writeText(text);
+        return true;
+      }
+    } catch { /* fall back below */ }
+    // Fallback for plain-http pages: copy from a temporary off-screen textarea.
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    ta.setAttribute('readonly', '');
+    ta.style.cssText = 'position:fixed;top:0;left:0;opacity:0;pointer-events:none';
+    document.body.append(ta);
+    ta.select();
+    let ok = false;
+    try { ok = document.execCommand('copy'); } catch { ok = false; }
+    ta.remove();
+    return ok;
+  }
+
+  const copyBtn = $('#copy');
+  let copyTimer = 0;
+  copyBtn.addEventListener('click', async () => {
+    if (!current) return;
+    const ok = await copyText(summaryText());
+    copyBtn.focus();
+    const msg = ok ? 'הועתק ✓' : 'ההעתקה נכשלה';
+    copyBtn.textContent = msg;
+    $('#copy-status').textContent = ok ? 'הנתונים הועתקו ללוח' : 'ההעתקה נכשלה';
+    clearTimeout(copyTimer);
+    copyTimer = setTimeout(() => { copyBtn.textContent = 'העתקת הנתונים'; $('#copy-status').textContent = ''; }, 2000);
+  });
+
+  // ---------- Init ----------
+  renderTracks();
+  renderSplitInputs();
+  update();
+})();
+</script>
+</body>
+</html>
