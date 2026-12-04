@@ -478,6 +478,7 @@
       </div>
     </dl>
     <p class="disclaimer">החישוב להמחשה בלבד ואינו ייעוץ. הוא לא כולל ביטוח חיים וביטוח מבנה, עמלות או עמלת פירעון מוקדם. ריביות ברירת המחדל הן דוגמה ולא הצעה של בנק.</p>
+    <p class="disclaimer">פרטיות: הנתונים שמזינים נשמרים רק בדפדפן שלכם ולא נשלחים לשום מקום. האתר סופר צפיות באופן אנונימי (GoatCounter, ללא עוגיות).</p>
   </section>
 </div>
 
@@ -1341,10 +1342,30 @@
     copyTimer = setTimeout(() => { copyBtn.textContent = 'העתקת הנתונים'; $('#copy-status').textContent = ''; }, 2000);
   });
 
+  // ---------- View counter (GoatCounter) ----------
+  // Sends one anonymous "page viewed" request: page path, title, referrer and screen size.
+  // No third-party script is loaded, no cookies are set, and nothing typed into the calculator is sent.
+  // Only counts on the live site, so local copies and tests are not counted.
+  const COUNT_HOSTS = ['www.utnet.info', 'utnet.info', 'evtomp.github.io'];
+  function countView() {
+    if (!COUNT_HOSTS.includes(location.hostname)) return;
+    try {
+      const q = new URLSearchParams({
+        p: location.pathname,
+        t: document.title,
+        r: document.referrer,
+        s: [screen.width, screen.height, window.devicePixelRatio || 1].join(','),
+        rnd: Math.random().toString(36).slice(2),
+      });
+      new Image().src = 'https://utn.goatcounter.com/count?' + q;
+    } catch { /* counting must never break the page */ }
+  }
+
   // ---------- Init ----------
   renderTracks();
   renderSplitInputs();
   update();
+  countView();
 })();
 </script>
 </body>

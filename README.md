@@ -15,7 +15,8 @@ The whole site is one static `index.html` with inline CSS and JavaScript, so the
 - Paying co-borrower (לווה משלם): give a percentage of the payment to a second person and see what each person pays, in the summary, the chart tooltip, the amortization table and the CSV
 - Amortization table, yearly or monthly, for the whole mix or a single track, with CSV export
 - "העתקת הנתונים" button: copies the mix, the summary, the borrower split and the average monthly payment per year as plain text
-- Inputs are saved in the visitor's browser (`localStorage`); nothing is sent to a server
+- Inputs are saved only in the visitor's browser (`localStorage`) and are never sent anywhere
+- Anonymous view counter ([GoatCounter](https://www.goatcounter.com), site code `utn`): one request per page view with the page path, title, referrer and screen size. No third-party script, no cookies, and only on the live site
 
 ## How the numbers are calculated
 
