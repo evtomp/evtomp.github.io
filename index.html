@@ -25,6 +25,7 @@
     --s1: #257de0; /* principal */
     --s2: #f47230; /* interest */
     --s3: #00b894; /* CPI linkage */
+    --wi-base: #7a7a7a; /* "current mix" line on the what-if chart (de-emphasis gray) */
   }
   @media (prefers-color-scheme: dark) {
     :root {
@@ -45,6 +46,7 @@
       --s1: #338ced;
       --s2: #e76624;
       --s3: #00a888;
+      --wi-base: #9c9c9c;
     }
   }
 
@@ -228,6 +230,57 @@
   .explain dd { margin: 2px 0 0; color: var(--text-2); max-width: 75ch; }
   .disclaimer { font-size: .8125rem; color: var(--text-2); margin-top: 18px; }
 
+  /* Tabs */
+  .tabs {
+    position: sticky; top: 0; z-index: 5;
+    display: flex; gap: 4px;
+    margin: 16px -20px 0; padding: 6px 20px 0;
+    background: var(--page);
+    border-bottom: 1px solid var(--border);
+  }
+  .tab {
+    border: 0; background: none; cursor: pointer;
+    padding: 10px 16px; font-size: 1rem; font-weight: 600; color: var(--text-2);
+    border-bottom: 3px solid transparent; margin-bottom: -1px; border-radius: 8px 8px 0 0;
+  }
+  .tab:hover { color: var(--text); background: var(--surface-2); }
+  .tab[aria-selected="true"] { color: var(--accent); border-bottom-color: var(--accent); }
+  .tab:focus-visible { outline-offset: -2px; }
+
+  /* What-if tab */
+  .wi-base { margin: 0 0 14px; font-size: .9375rem; }
+  .wi-base a, .explain a { color: var(--accent); }
+  .levers { display: grid; gap: 12px; grid-template-columns: 1fr 1fr; }
+  .lever { border: 1px solid var(--border); border-radius: 12px; padding: 14px 16px; transition: border-color .15s; }
+  .lever.on { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+  .lever .desc { font-size: .8125rem; color: var(--text-2); margin: 6px 0 0; }
+  .lever-fields { display: grid; gap: 10px; grid-template-columns: 1fr 1fr; margin-top: 12px; transition: opacity .15s; }
+  .lever:not(.on) .lever-fields { opacity: .6; }
+  .lever.na { opacity: .55; }
+  .lever.na .lever-fields { display: none; }
+  .lever-fields .full { grid-column: 1 / -1; }
+  .lever .seg { width: 100%; }
+  .lever .seg label { flex: 1; justify-content: center; padding: 0 8px; font-size: .875rem; }
+  .cmp-heroes { margin-bottom: 4px; }
+  .cmp-heroes .tile.hero { grid-column: auto; }
+  .cmp-heroes .tile.hero .value { font-size: 2.25rem; }
+  .tiles.cmp-heroes { grid-template-columns: 1fr 1fr; }
+  td.diff { color: var(--text); font-weight: 600; }
+  td.same { color: var(--text-2); font-weight: 400; }
+  .legend i.ln { width: 18px; height: 0; border-radius: 0; border-top: 2px solid; vertical-align: 3px; background: none !important; }
+  .legend i.ln.dash { border-top-style: dashed; }
+  .chart .line { fill: none; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+  .chart .line.base { stroke: var(--wi-base); stroke-dasharray: 6 4; }
+  .chart .line.scen { stroke: var(--s1); }
+  .chart .marker { stroke: var(--axis); stroke-width: 1; stroke-dasharray: 3 3; }
+  .chart .cross { stroke: var(--axis); stroke-width: 1; }
+  .chart .dlabel { font-size: 12px; font-weight: 600; fill: var(--text-2); }
+  .chart .mlabel { font-size: 11.5px; fill: var(--text-2); }
+  .chart .dlabel, .chart .mlabel { paint-order: stroke; stroke: var(--surface); stroke-width: 4px; stroke-linejoin: round; }
+  .chart .rtl { direction: rtl; unicode-bidi: embed; }
+  /* [hidden] must win over the display rules of .levers / .tiles / .card */
+  #tab-whatif [hidden] { display: none !important; }
+
   .empty { color: var(--text-2); padding: 12px 0; }
   .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 
@@ -236,8 +289,23 @@
     .fields { grid-template-columns: repeat(4, 1fr); }
     .fields .f-type, .fields .f-rate { grid-column: span 2; }
   }
+  @media (max-width: 720px) {
+    .levers { grid-template-columns: 1fr; }
+  }
   @media (max-width: 560px) {
     .wrap { padding: 20px 12px 48px; }
+    .tabs { margin: 12px -12px 0; padding: 4px 12px 0; }
+    .tab { padding: 10px 12px; }
+    .tiles.cmp-heroes { grid-template-columns: 1fr; }
+    .cmp-heroes .tile.hero .value { font-size: 2rem; }
+    /* Comparison tables: one block per row, so nothing hides off-screen on a phone */
+    .stack thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+    .stack, .stack tbody { display: block; }
+    .stack tr { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px 10px; padding: 10px 12px; }
+    .stack tr + tr { border-top: 1px solid var(--grid); }
+    .stack tr > :first-child { grid-column: 1 / -1; padding: 0; color: var(--text); font-weight: 600; white-space: normal; border-top: 0 !important; }
+    .stack td { padding: 0; white-space: normal; border-top: 0 !important; }
+    .stack td[data-label]::before { content: attr(data-label); display: block; font-size: .75rem; color: var(--text-2); font-weight: 400; }
     .card { padding: 16px; }
     header h1 { font-size: 1.6rem; }
     /* 2 columns: type / amount · method / years · months / rate */
@@ -254,7 +322,7 @@
   }
   @media print {
     body { background: #fff; }
-    .btn, .btn-remove, .controls, .no-print { display: none !important; }
+    .btn, .btn-remove, .controls, .no-print, .tabs { display: none !important; }
     .card { break-inside: avoid; border-color: #ccc; }
     .table-wrap.tall { max-height: none; overflow: visible; }
   }
@@ -267,8 +335,14 @@
     <p>בנו תמהיל של מסלול אחד או יותר וקבלו את ההחזר החודשי, סך הריבית והצמדה למדד ולוח סילוקין מלא.</p>
   </header>
 
+  <nav class="tabs" role="tablist" aria-label="עמודי המחשבון">
+    <button type="button" class="tab" role="tab" id="tabbtn-calc" data-tab="calc" aria-controls="tab-calc" aria-selected="true">המחשבון</button>
+    <button type="button" class="tab" role="tab" id="tabbtn-whatif" data-tab="whatif" aria-controls="tab-whatif" aria-selected="false" tabindex="-1">מה אם? תרחישים</button>
+  </nav>
+
   <noscript><p class="card">המחשבון דורש JavaScript.</p></noscript>
 
+  <div id="tab-calc" role="tabpanel" aria-labelledby="tabbtn-calc">
   <!-- Inputs -->
   <section class="card" aria-labelledby="mix-title">
     <div class="card-head">
@@ -474,12 +548,138 @@
       </div>
       <div>
         <dt>מסלולי ריבית משתנה</dt>
-        <dd>בפריים ובמסלולים המשתנים כל 5 שנים, הריבית יכולה לעלות או לרדת. המחשבון מניח שהריבית שהזנתם לא תשתנה, ולכן כדאי לבדוק גם תרחיש של עלייה בריבית.</dd>
+        <dd>בפריים ובמסלולים המשתנים כל 5 שנים, הריבית יכולה לעלות או לרדת. המחשבון מניח שהריבית שהזנתם לא תשתנה, ולכן כדאי לבדוק גם תרחיש של עלייה בריבית, בלשונית <a href="#whatif">מה אם?</a></dd>
       </div>
     </dl>
     <p class="disclaimer">החישוב להמחשה בלבד ואינו ייעוץ. הוא לא כולל ביטוח חיים וביטוח מבנה, עמלות או עמלת פירעון מוקדם. ריביות ברירת המחדל הן דוגמה ולא הצעה של בנק.</p>
     <p class="disclaimer">פרטיות: הנתונים שמזינים נשמרים רק בדפדפן שלכם ולא נשלחים לשום מקום. האתר סופר צפיות באופן אנונימי (GoatCounter, ללא עוגיות).</p>
   </section>
+  </div><!-- /#tab-calc -->
+
+  <!-- What-if scenarios -->
+  <div id="tab-whatif" role="tabpanel" aria-labelledby="tabbtn-whatif" hidden>
+    <section class="card" aria-labelledby="wi-title">
+      <div class="card-head">
+        <div>
+          <h2 id="wi-title">מה אם?</h2>
+          <p class="sub">בודקים איך שינוי בריבית, במדד או פירעון מוקדם ישפיעו על המשכנתא. התמהיל שבלשונית המחשבון לא משתנה.</p>
+        </div>
+        <button type="button" class="btn" id="wi-reset">איפוס התרחיש</button>
+      </div>
+      <p class="wi-base" id="wi-base"></p>
+      <p class="empty" id="wi-empty" hidden>כדי לבדוק תרחישים, הזינו קודם תמהיל בלשונית <a href="#calc">המחשבון</a>.</p>
+
+      <div class="levers" id="wi-levers">
+        <div class="lever" data-lever="prime">
+          <label class="switch"><input type="checkbox" data-w="prime.on"><span>שינוי בריבית הפריים</span></label>
+          <p class="desc" data-desc></p>
+          <div class="lever-fields">
+            <label class="field"><span>שינוי (נקודות אחוז)</span><input type="number" step="0.25" min="-10" max="10" inputmode="decimal" data-w="prime.delta"></label>
+            <label class="field"><span>החל מחודש</span><input type="number" step="1" min="1" max="480" inputmode="numeric" data-w="prime.from"><span class="hint" data-hint="prime.from"></span></label>
+          </div>
+        </div>
+
+        <div class="lever" data-lever="variable">
+          <label class="switch"><input type="checkbox" data-w="variable.on"><span>שינוי בנקודת היציאה (מ״צ / מל״צ)</span></label>
+          <p class="desc" data-desc></p>
+          <div class="lever-fields">
+            <label class="field"><span>שינוי (נקודות אחוז)</span><input type="number" step="0.25" min="-10" max="10" inputmode="decimal" data-w="variable.delta"></label>
+          </div>
+        </div>
+
+        <div class="lever" data-lever="cpi">
+          <label class="switch"><input type="checkbox" data-w="cpi.on"><span>מדד אחר</span></label>
+          <p class="desc" data-desc></p>
+          <div class="lever-fields">
+            <label class="field"><span>מדד שנתי בתרחיש (%)</span><input type="number" step="0.1" min="-5" max="20" inputmode="decimal" data-w="cpi.value"></label>
+          </div>
+        </div>
+
+        <div class="lever" data-lever="prepay">
+          <label class="switch"><input type="checkbox" data-w="prepay.on"><span>פירעון מוקדם</span></label>
+          <p class="desc" data-desc></p>
+          <div class="lever-fields">
+            <label class="field"><span>סכום (₪)</span><input type="text" inputmode="numeric" autocomplete="off" data-w="prepay.amount"><span class="hint" data-hint="prepay.amount"></span></label>
+            <label class="field"><span>בחודש</span><input type="number" step="1" min="1" max="479" inputmode="numeric" data-w="prepay.month"><span class="hint" data-hint="prepay.month"></span></label>
+            <label class="field full"><span>מאיזה מסלול</span><select data-w="prepay.track"></select></label>
+            <div class="field full">
+              <span id="wi-mode-label">אחרי הפירעון</span>
+              <div class="seg" role="radiogroup" aria-labelledby="wi-mode-label">
+                <label><input type="radio" name="wi-mode" value="shorten" data-w="prepay.mode">קיצור תקופה</label>
+                <label><input type="radio" name="wi-mode" value="reduce" data-w="prepay.mode">הקטנת החזר</label>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <p class="warn" id="wi-warn" role="status"></p>
+    </section>
+
+    <section class="card" aria-labelledby="wi-cmp-title" id="wi-cmp-card">
+      <div class="card-head"><h2 id="wi-cmp-title">התרחיש מול המצב הנוכחי</h2></div>
+      <div class="tiles cmp-heroes">
+        <div class="tile hero">
+          <div class="label">החזר חודשי מקסימלי בתרחיש</div>
+          <div class="value" id="wi-max">—</div>
+          <div class="note" id="wi-max-note"></div>
+        </div>
+        <div class="tile hero">
+          <div class="label">סך כל ההחזרים בתרחיש</div>
+          <div class="value" id="wi-total">—</div>
+          <div class="note" id="wi-total-note"></div>
+        </div>
+      </div>
+      <h3 class="sub subhead">השוואה</h3>
+      <div class="table-wrap">
+        <table class="stack">
+          <thead>
+            <tr>
+              <th scope="col"><span class="sr-only">סעיף</span></th>
+              <th scope="col">המצב הנוכחי</th>
+              <th scope="col">התרחיש</th>
+              <th scope="col">הפרש</th>
+            </tr>
+          </thead>
+          <tbody id="wi-rows"></tbody>
+        </table>
+      </div>
+      <h3 class="sub subhead">לפי מסלול</h3>
+      <div class="table-wrap">
+        <table class="stack">
+          <thead>
+            <tr>
+              <th scope="col">מסלול</th>
+              <th scope="col">ריבית</th>
+              <th scope="col">החזר ראשון</th>
+              <th scope="col">החזר מקסימלי</th>
+              <th scope="col">תקופה</th>
+              <th scope="col">סך החזר</th>
+              <th scope="col">הפרש בסך ההחזר</th>
+            </tr>
+          </thead>
+          <tbody id="wi-track-rows"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="card" aria-labelledby="wi-chart-title" id="wi-chart-card">
+      <div class="card-head">
+        <div>
+          <h2 id="wi-chart-title">לאורך התקופה</h2>
+          <p class="sub" id="wi-chart-sub"></p>
+        </div>
+        <div class="seg" role="radiogroup" aria-label="מה להציג בגרף">
+          <label><input type="radio" name="wi-view" value="payment">החזר חודשי</label>
+          <label><input type="radio" name="wi-view" value="balance">יתרה לסילוק</label>
+        </div>
+      </div>
+      <ul class="legend" id="wi-legend"></ul>
+      <div class="chart" id="wi-chart">
+        <div class="tip" id="wi-tip" aria-hidden="true"></div>
+      </div>
+      <p class="disclaimer">התרחיש להמחשה בלבד. הוא לא כולל עמלת פירעון מוקדם, ביטוחים או שינויים נוספים בריבית מעבר למה שהוגדר כאן.</p>
+    </section>
+  </div><!-- /#tab-whatif -->
 </div>
 
 <template id="track-tpl">
@@ -612,19 +812,33 @@
   //  • each month's interest is rounded to the nearest agora, and principal repaid = payment − interest;
   //  • the last payment clears whatever balance is left.
   // Money is kept in whole agorot so no floating-point drift builds up.
-  function amortize(t, cpi) {
-    const n = t.months;
-    const r = t.rate / 100 / 12;
+  //
+  // `scen` (what-if tab only, optional): { rateAt(k) → annual % in month k, prepay: { month, amount ₪, mode } }.
+  // Without it the schedule is exactly the bank-rounding schedule described above.
+  //  • When the rate changes, the remaining real balance is re-amortized over the remaining months, as banks do.
+  //  • A prepayment is paid right after that month's payment. "shorten" keeps the payment and ends the loan
+  //    earlier (whole months; the payment is recomputed for the new term, so it never goes up); "reduce" keeps
+  //    the end date and lowers the payment.
+  function amortize(t, cpi, scen) {
+    let n = t.months; // last month; a "shorten" prepayment brings it forward
+    const rateAt = scen && scen.rateAt;
+    const pre = scen && scen.prepay;
+    let r = (rateAt ? rateAt(1) : t.rate) / 100 / 12;
     const m = TRACKS[t.type].linked ? Math.pow(1 + cpi / 100, 1 / 12) - 1 : 0;
     const P = Math.round(t.amount * 100); // agorot
-    const basePay = r === 0 ? P / n : P * r / (1 - Math.pow(1 + r, -n)); // exact Spitzer payment before indexation, agorot
+    const annuity = (B, rr, months) => rr === 0 ? B / months : B * rr / (1 - Math.pow(1 + rr, -months));
+    let basePay = annuity(P, r, n); // exact Spitzer payment before indexation, agorot
     const ceilAg = x => Math.ceil(x - 1e-6); // round up to the agora, ignoring float noise
-    const rows = new Array(n);
+    const rows = [];
     let bal = P, index = 1;
     let base = P; // the part of `bal` that is original (unindexed) principal
     for (let k = 1; k <= n; k++) {
       bal += Math.round(bal * m); // monthly indexation (0 for unlinked tracks)
       index *= 1 + m;
+      if (rateAt && k > 1) {
+        const rk = rateAt(k) / 100 / 12;
+        if (rk !== r) { r = rk; basePay = annuity(bal / index, r, n - k + 1); }
+      }
       const interest = Math.round(bal * r);
       const left = n - k + 1;
       let paid; // principal repaid this month, including its indexation, agorot
@@ -637,13 +851,35 @@
       const principal = k === n ? base : (bal > 0 ? paid * base / bal : 0);
       base -= principal;
       bal -= paid;
-      rows[k - 1] = {
+      const row = {
         payment: (paid + interest) / 100,
         principal: principal / 100,
         interest: interest / 100,
         linkage: (paid - principal) / 100,
         balance: bal / 100,
       };
+      if (pre && k === pre.month && k < n && bal > 0) {
+        const extra = Math.min(Math.round(pre.amount * 100), bal);
+        const xBase = extra * base / bal; // its original-principal part; the rest is linkage
+        base -= xBase;
+        bal -= extra;
+        row.extra = extra / 100;
+        row.extraLinkage = (extra - xBase) / 100;
+        row.balance = bal / 100;
+        if (bal === 0) n = k; // paid off
+        else if (t.method !== 'bullet') {
+          const B = bal / index; // remaining balance in real terms
+          if (pre.mode === 'shorten') {
+            // Whole months needed at the current installment, then re-amortize over exactly that many.
+            const inst = t.method === 'equal' ? paid / index : basePay;
+            let need = t.method === 'equal' || r === 0 ? B / inst : -Math.log(1 - r * B / inst) / Math.log(1 + r);
+            need = Number.isFinite(need) && need > 0 ? Math.ceil(need - 1e-9) : n - k;
+            n = k + Math.min(Math.max(need, 1), n - k);
+          }
+          if (t.method === 'spitzer') basePay = annuity(B, r, n - k);
+        }
+      }
+      rows.push(row);
     }
     return rows;
   }
@@ -862,7 +1098,7 @@
     $('#chart-card').hidden = !has;
     $('#sched-card').hidden = !has;
     $('#copy').disabled = !has;
-    if (!has) { current = null; return; }
+    if (!has) { current = null; renderWhatIf(); return; }
 
     const mix = combine(valid.map(v => v.rows));
     const mixSum = summarize(mix);
@@ -873,6 +1109,7 @@
     renderTrackTable();
     renderChart();
     renderSchedule();
+    renderWhatIf();
   }
 
   function renderSplit() {
@@ -1342,6 +1579,616 @@
     copyTimer = setTimeout(() => { copyBtn.textContent = 'העתקת הנתונים'; $('#copy-status').textContent = ''; }, 2000);
   });
 
+  // ---------- What-if scenarios (second tab) ----------
+  // Starts from the mix on the first tab (`current`) and never changes it; the scenario has its own saved state.
+  const WI_STORE = 'mortgage-calc:whatif:v1';
+  const VARIABLE = new Set(['matz', 'malatz']);
+  const RESET_MONTH = 61; // variable tracks reset every 5 years: the first new rate applies from month 61
+  const LEVERS = ['prime', 'variable', 'cpi', 'prepay'];
+  const LEVER_NAMES = { prime: 'שינוי בפריים', variable: 'שינוי בנקודת היציאה', cpi: 'מדד אחר', prepay: 'פירעון מוקדם' };
+  const wiDefaults = () => ({
+    prime: { on: true, delta: 1, from: 13 },
+    variable: { on: false, delta: 1 },
+    cpi: { on: false, value: 4 },
+    prepay: { on: false, amount: 100000, month: 60, track: 'all', mode: 'shorten' },
+    view: 'payment',
+  });
+
+  function loadWi() {
+    const d = wiDefaults();
+    try {
+      const s = JSON.parse(localStorage.getItem(WI_STORE));
+      if (!s || typeof s !== 'object') return d;
+      const pick = (src, def) => {
+        const o = { ...def };
+        if (!src || typeof src !== 'object') return o;
+        for (const k of Object.keys(def)) {
+          if (!(k in src)) continue;
+          if (typeof def[k] === 'boolean') o[k] = src[k] === true;
+          else if (typeof def[k] === 'number') o[k] = num(src[k]);
+          else if (typeof src[k] === 'string') o[k] = src[k];
+        }
+        return o;
+      };
+      const w = { prime: pick(s.prime, d.prime), variable: pick(s.variable, d.variable), cpi: pick(s.cpi, d.cpi), prepay: pick(s.prepay, d.prepay) };
+      w.prepay.mode = w.prepay.mode === 'reduce' ? 'reduce' : 'shorten';
+      w.view = s.view === 'balance' ? 'balance' : 'payment';
+      return w;
+    } catch { return d; }
+  }
+  function saveWi() { try { localStorage.setItem(WI_STORE, JSON.stringify(wi)); } catch { /* private mode */ } }
+  let wi = loadWi();
+
+  const okDelta = v => Number.isFinite(v) && v >= -10 && v <= 10;
+  const okMonthIn = (v, hi) => Number.isInteger(v) && v >= 1 && v <= hi;
+  const yearOf = k => `שנה ${Math.ceil(k / 12)}`;
+  const fmtRate = new Intl.NumberFormat('he-IL', { maximumFractionDigits: 2 });
+  // Signed number that reads correctly inside Hebrew text (the LRM keeps "+1%" from turning into "1%+").
+  const signed = (v, f) => '‎' + (v > 0 ? '+' : v < 0 ? '−' : '') + f(Math.abs(v));
+  // Direction as ▲/▼ plus the amount, so it never relies on color.
+  const diffText = (d, f, eps = 0.005) => Math.abs(d) < eps ? 'ללא שינוי' : `${d > 0 ? '▲' : '▼'} ${f(Math.abs(d))}`;
+
+  // Adds a prepayment's lump sum to a summary: total repaid includes it, and its linkage part counts as linkage.
+  function withExtra(s, rows) {
+    let extra = 0, extraLinkage = 0;
+    for (const x of rows) if (x.extra) { extra += x.extra; extraLinkage += x.extraLinkage; }
+    return { ...s, extra, total: s.total + extra, linkage: s.linkage + extraLinkage };
+  }
+
+  function computeWhatIf() {
+    const valid = current.valid;
+    const has = {
+      prime: valid.some(v => v.t.type === 'prime'),
+      variable: valid.some(v => VARIABLE.has(v.t.type) && v.t.months >= RESET_MONTH),
+      cpi: valid.some(v => TRACKS[v.t.type].linked),
+      prepay: valid.some(v => v.t.months > 1),
+    };
+    const ok = {
+      prime: okDelta(wi.prime.delta) && okMonthIn(wi.prime.from, 480),
+      variable: okDelta(wi.variable.delta),
+      cpi: okCpi(wi.cpi.value),
+      prepay: okAmount(wi.prepay.amount) && okMonthIn(wi.prepay.month, 479),
+    };
+    const act = k => wi[k].on && has[k] && ok[k];
+    const cpi = act('cpi') ? wi.cpi.value : state.cpi;
+    const newRateOf = (rate, delta) => Math.max(0, Math.round((rate + delta) * 1e6) / 1e6);
+
+    // Early repayment: one chosen track, or every track still running then, in proportion to its amount.
+    const alloc = new Map();
+    let prepayTracks = 0;
+    if (act('prepay')) {
+      const M = wi.prepay.month;
+      const elig = valid.filter(v => v.t.months > M && (wi.prepay.track === 'all' || String(v.i) === wi.prepay.track));
+      const sumAmt = elig.reduce((a, v) => a + v.t.amount, 0);
+      for (const v of elig) alloc.set(v.i, wi.prepay.amount * v.t.amount / sumAmt);
+      prepayTracks = elig.length;
+    }
+
+    const tracks = valid.map(v => {
+      const t = v.t;
+      let from = null, newRate = t.rate;
+      if (act('prime') && t.type === 'prime' && wi.prime.from <= t.months) {
+        from = wi.prime.from; newRate = newRateOf(t.rate, wi.prime.delta);
+      } else if (act('variable') && VARIABLE.has(t.type) && t.months >= RESET_MONTH) {
+        from = RESET_MONTH; newRate = newRateOf(t.rate, wi.variable.delta);
+      }
+      if (newRate === t.rate) from = null;
+      const rateAt = from !== null ? (k => k >= from ? newRate : t.rate) : null;
+      const prepay = alloc.has(v.i) ? { month: wi.prepay.month, amount: alloc.get(v.i), mode: wi.prepay.mode } : null;
+      const same = !rateAt && !prepay && (cpi === state.cpi || !TRACKS[t.type].linked);
+      const rows = same ? v.rows : amortize(t, cpi, (rateAt || prepay) ? { rateAt, prepay } : undefined);
+      return { i: v.i, t, rows, from, newRate, sum: withExtra(summarize(rows), rows), baseSum: v.sum };
+    });
+
+    const allRows = tracks.flatMap(x => x.rows);
+    const mix = combine(tracks.map(x => x.rows));
+    const mixSum = withExtra(summarize(mix), allRows);
+    const extraAt = new Map();
+    tracks.forEach(x => x.rows.forEach((r, k) => { if (r.extra) extraAt.set(k + 1, (extraAt.get(k + 1) || 0) + r.extra); }));
+
+    // Where each change kicks in: the first month it affects (for the chart markers and the "after the change" row).
+    const events = [];
+    if (tracks.some(x => x.from !== null && x.t.type === 'prime')) events.push({ k: wi.prime.from, label: `פריים ${signed(wi.prime.delta, fmtRate.format)}%` });
+    if (tracks.some(x => x.from === RESET_MONTH && VARIABLE.has(x.t.type))) events.push({ k: RESET_MONTH, label: `נקודת יציאה ${signed(wi.variable.delta, fmtRate.format)}%` });
+    if (mixSum.extra > 0) events.push({ k: wi.prepay.month + 1, label: `פירעון ${n0(mixSum.extra)} ₪` });
+
+    return { has, ok, act, tracks, mix, mixSum, extraAt, events, prepayTracks };
+  }
+
+  // ----- What-if inputs -----
+  const wiLeversEl = $('#wi-levers');
+  const LEVER_DESC = {
+    prime: () => 'ריבית מסלולי הפריים משתנה מהחודש שבוחרים, וההחזר מחושב מחדש על היתרה ועל התקופה שנשארה.',
+    variable: () => 'בחודש 61 (תחילת שנה 6) הריבית במסלולים המשתנים מתעדכנת ונשארת כך עד הסוף.',
+    cpi: () => `במקום המדד שבלשונית המחשבון (${fmtRate.format(state.cpi)}%). משפיע רק על מסלולים צמודים.`,
+    prepay: () => 'תשלום חד־פעמי מיד אחרי ההחזר של החודש שבוחרים. בלי עמלת פירעון.',
+  };
+  const LEVER_NA = {
+    prime: 'אין מסלול פריים בתמהיל.',
+    variable: 'אין בתמהיל מסלול מ״צ או מל״צ שנמשך יותר מ-5 שנים.',
+    cpi: 'אין מסלול צמוד מדד בתמהיל.',
+    prepay: 'אין מסלול שאפשר לפרוע בו.',
+  };
+
+  function renderWiInputs() {
+    for (const el of wiLeversEl.querySelectorAll('[data-w]')) {
+      const [lv, f] = el.dataset.w.split('.');
+      const v = wi[lv][f];
+      if (el.type === 'checkbox') el.checked = v;
+      else if (el.type === 'radio') el.checked = el.value === v;
+      else if (el.tagName === 'SELECT') continue; // its options depend on the mix: see renderPrepaySelect
+      else if (f === 'amount') el.value = okAmount(v) ? n0(v) : '';
+      else el.value = Number.isFinite(v) ? v : '';
+    }
+    for (const r of document.querySelectorAll('input[name="wi-view"]')) r.checked = r.value === wi.view;
+  }
+
+  let prepaySig = '';
+  function renderPrepaySelect() {
+    const sel = $('[data-w="prepay.track"]');
+    const opts = [['all', 'כל המסלולים, לפי החלק של כל מסלול בהלוואה'],
+      ...current.valid.map(v => [String(v.i), `מסלול ${v.i + 1}: ${TRACKS[v.t.type].name}`])];
+    if (!opts.some(([v]) => v === wi.prepay.track)) wi.prepay.track = 'all';
+    const sig = JSON.stringify(opts);
+    if (sig !== prepaySig) {
+      prepaySig = sig;
+      sel.textContent = '';
+      for (const [v, label] of opts) {
+        const o = document.createElement('option');
+        o.value = v; o.textContent = label;
+        sel.append(o);
+      }
+    }
+    sel.value = wi.prepay.track;
+  }
+
+  function markWi(s) {
+    for (const node of wiLeversEl.querySelectorAll('.lever')) {
+      const k = node.dataset.lever;
+      const na = !s.has[k];
+      node.classList.toggle('na', na);
+      node.classList.toggle('on', !na && wi[k].on);
+      $('[data-desc]', node).textContent = na ? LEVER_NA[k] : LEVER_DESC[k]();
+      for (const el of node.querySelectorAll('input, select')) el.disabled = na;
+    }
+    const flag = (key, good) => $(`[data-w="${key}"]`).setAttribute('aria-invalid', String(!good));
+    flag('prime.delta', okDelta(wi.prime.delta));
+    flag('prime.from', okMonthIn(wi.prime.from, 480));
+    flag('variable.delta', okDelta(wi.variable.delta));
+    flag('cpi.value', okCpi(wi.cpi.value));
+    flag('prepay.amount', okAmount(wi.prepay.amount));
+    flag('prepay.month', okMonthIn(wi.prepay.month, 479));
+
+    const hint = (key, text) => { $(`[data-hint="${key}"]`).textContent = text; };
+    const primeEnd = Math.max(0, ...current.valid.filter(v => v.t.type === 'prime').map(v => v.t.months));
+    hint('prime.from', !okMonthIn(wi.prime.from, 480) ? 'חודש בין 1 ל-480'
+      : primeEnd && wi.prime.from > primeEnd ? 'אחרי סוף מסלול הפריים' : yearOf(wi.prime.from));
+    hint('prepay.month', !okMonthIn(wi.prepay.month, 479) ? 'חודש בין 1 ל-479'
+      : s.act('prepay') && !s.prepayTracks ? 'המסלול כבר נגמר בחודש הזה' : yearOf(wi.prepay.month));
+    const applied = s.mixSum.extra;
+    hint('prepay.amount', s.act('prepay') && applied > 0 && applied < wi.prepay.amount - 0.5
+      ? `בפועל ${ils(applied)}: כל היתרה שנשארה` : '');
+
+    const bad = LEVERS.filter(k => wi[k].on && s.has[k] && !s.ok[k]);
+    $('#wi-warn').textContent = bad.length ? `לא נכלל בתרחיש: ${bad.map(k => LEVER_NAMES[k]).join(', ')}. יש לתקן את השדות המסומנים.` : '';
+  }
+
+  // ----- What-if results -----
+  let wiLast = null;
+
+  function renderWhatIf() {
+    const has = !!current;
+    $('#wi-empty').hidden = has;
+    for (const id of ['#wi-base', '#wi-levers', '#wi-reset', '#wi-cmp-card', '#wi-chart-card']) $(id).hidden = !has;
+    if (!has) { wiLast = null; $('#wi-warn').textContent = ''; renderWiChart(); return; }
+    renderPrepaySelect();
+    const s = computeWhatIf();
+    wiLast = s;
+    markWi(s);
+    renderWiBase();
+    renderWiCompare(s);
+    renderWiTracks(s);
+    renderWiChart();
+  }
+
+  function renderWiBase() {
+    const { valid, mixSum, totalAmount } = current;
+    const el = $('#wi-base');
+    el.textContent = '';
+    const b = document.createElement('b');
+    b.textContent = 'התמהיל שלך: ';
+    const parts = [valid.length === 1 ? 'מסלול אחד' : `${valid.length} מסלולים`, ils(totalAmount), `החזר ראשון ${ils2(mixSum.first)}`];
+    if (valid.some(v => TRACKS[v.t.type].linked)) parts.push(`מדד ${fmtRate.format(state.cpi)}%`);
+    const a = document.createElement('a');
+    a.href = '#calc';
+    a.textContent = 'עריכה בלשונית המחשבון';
+    el.append(b, parts.join(' · ') + ' · ', a);
+  }
+
+  // A cell that also carries its column name, shown above the value when the table is stacked on a phone.
+  function tdl(text, cls, label) {
+    const c = td(text, cls);
+    c.dataset.label = label;
+    return c;
+  }
+
+  function moreLess(d, f, eps) {
+    if (Math.abs(d) < eps) return 'כמו היום';
+    return `${d > 0 ? '▲' : '▼'} ${f(Math.abs(d))} ${d > 0 ? 'יותר' : 'פחות'} מהיום`;
+  }
+
+  function renderWiCompare(s) {
+    const B = { ...current.mixSum, extra: 0 }, S = s.mixSum;
+    const bLen = current.mix.length, sLen = s.mix.length;
+
+    $('#wi-max').textContent = ils2(S.max);
+    $('#wi-max-note').textContent = `${moreLess(S.max - B.max, ils2, 0.005)} (${ils2(B.max)}) · בחודש ${S.maxAt + 1}, ${yearOf(S.maxAt + 1)}`;
+    $('#wi-total').textContent = ils(S.total);
+    $('#wi-total-note').textContent = `${moreLess(S.total - B.total, ils, 0.5)} (${ils(B.total)})` + (S.extra > 0 ? ' · כולל הפירעון המוקדם' : '');
+
+    const at = (mix, k) => mix[k - 1] ? mix[k - 1].payment : 0;
+    const rows = [{ label: 'החזר חודשי ראשון', a: B.first, b: S.first, f: ils2 }];
+    const X = s.events.length ? Math.min(...s.events.map(e => e.k)) : 0;
+    if (X > 1) rows.push({ label: `החזר חודשי בחודש ${X} (${yearOf(X)})`, a: at(current.mix, X), b: at(s.mix, X), f: ils2 });
+    rows.push({ label: 'החזר חודשי מקסימלי', a: B.max, b: S.max, f: ils2, aNote: `חודש ${B.maxAt + 1}`, bNote: `חודש ${S.maxAt + 1}` });
+    rows.push({ label: 'תקופה', a: bLen, b: sLen, f: termLabel, df: v => `${v} חודשים`, eps: 0.5 });
+    rows.push({ label: 'סך תשלומי ריבית', a: B.interest, b: S.interest, f: ils, eps: 0.5 });
+    if (B.linkage > 0.5 || S.linkage > 0.5) rows.push({ label: 'סך הפרשי הצמדה', a: B.linkage, b: S.linkage, f: ils, eps: 0.5 });
+    if (S.extra > 0) rows.push({ label: 'פירעון מוקדם', a: 0, b: S.extra, f: ils, eps: 0.5, aText: '—' });
+    rows.push({ label: S.extra > 0 ? 'סך כל ההחזרים (כולל הפירעון)' : 'סך כל ההחזרים', a: B.total, b: S.total, f: ils, eps: 0.5 });
+    if (splitActive()) {
+      [0, 1].forEach(i => rows.push({ label: `החזר מקסימלי: ${nm(i)}`, a: splitPair(B.max, 2)[i], b: splitPair(S.max, 2)[i], f: ils2 }));
+    }
+
+    const body = $('#wi-rows');
+    body.textContent = '';
+    for (const r of rows) {
+      const tr = document.createElement('tr');
+      const th = document.createElement('th');
+      th.scope = 'row';
+      th.textContent = r.label;
+      const d = r.b - r.a;
+      const same = Math.abs(d) < (r.eps || 0.005);
+      tr.append(
+        th,
+        tdl(r.aText || r.f(r.a) + (r.aNote ? ` (${r.aNote})` : ''), 'num', 'היום'),
+        tdl(r.f(r.b) + (r.bNote ? ` (${r.bNote})` : ''), 'num', 'בתרחיש'),
+        tdl(diffText(d, r.df || r.f, r.eps || 0.005), same ? 'num same' : 'num diff', 'הפרש'),
+      );
+      body.append(tr);
+    }
+  }
+
+  function renderWiTracks(s) {
+    const body = $('#wi-track-rows');
+    body.textContent = '';
+    for (const x of s.tracks) {
+      const rate = x.from !== null
+        ? `${fmtRate.format(x.t.rate)}% ← ${fmtRate.format(x.newRate)}% מחודש ${x.from}`
+        : `${fmtRate.format(x.t.rate)}%`;
+      const d = x.sum.total - x.baseSum.total;
+      const tr = document.createElement('tr');
+      tr.append(
+        td(`${x.i + 1}. ${TRACKS[x.t.type].name}`),
+        tdl(rate, '', 'ריבית'),
+        tdl(n2(x.sum.first), 'num', 'החזר ראשון'),
+        tdl(n2(x.sum.max), 'num', 'החזר מקסימלי'),
+        tdl(termLabel(x.rows.length), '', 'תקופה'),
+        tdl(n0(x.sum.total), 'num', 'סך החזר'),
+        tdl(diffText(d, n0, 0.5), Math.abs(d) < 0.5 ? 'num same' : 'num diff', 'הפרש'),
+      );
+      body.append(tr);
+    }
+  }
+
+  // ----- What-if chart: two lines, the scenario in the accent and the current mix in de-emphasis gray -----
+  const wiChartEl = $('#wi-chart');
+  const wiTipEl = $('#wi-tip');
+  let wiCs = null;
+
+  function renderWiChart() {
+    const old = wiChartEl.querySelector('svg');
+    if (old) old.remove();
+    wiHideTip();
+    wiCs = null;
+    const s = wiLast;
+    if (!s || !current || $('#tab-whatif').hidden || !wiChartEl.clientWidth) return;
+
+    const isBal = wi.view === 'balance';
+    $('#wi-chart-sub').textContent = isBal
+      ? 'היתרה לסילוק בסוף כל חודש, כל המסלולים יחד (₪). הציר האופקי: שנים.'
+      : 'ההחזר החודשי, כל המסלולים יחד (₪), בלי הפירעון המוקדם עצמו. הציר האופקי: שנים.';
+    const pick = x => isBal ? x.balance : x.payment;
+    const A = current.mix.map(pick);  // current mix
+    const S = s.mix.map(pick);        // scenario
+    const N = Math.max(A.length, S.length);
+    const money = isBal ? ils : ils2;
+
+    // Legend
+    const legend = $('#wi-legend');
+    legend.textContent = '';
+    for (const [label, color, dash] of [['התרחיש', 'var(--s1)', false], ['המצב הנוכחי', 'var(--wi-base)', true]]) {
+      const li = document.createElement('li');
+      const sw = document.createElement('i');
+      sw.className = 'ln' + (dash ? ' dash' : '');
+      sw.style.borderTopColor = color;
+      li.append(sw, document.createTextNode(label));
+      legend.append(li);
+    }
+
+    const W = Math.max(280, wiChartEl.clientWidth), H = 300;
+    // Payments stay in a narrow band, so a line chart starts near the data rather than at 0 to show the gap.
+    const hiV = Math.max(...A, ...S), loV = Math.min(...A, ...S);
+    let yMin = 0, step, max;
+    if (!isBal && loV > hiV * 0.4) {
+      step = niceScale(hiV - loV, 4).step;
+      yMin = Math.floor(loV / step) * step;
+      max = Math.max(yMin + step, Math.ceil(hiV / step - 1e-9) * step);
+    } else ({ step, max } = niceScale(hiV, 5));
+    const ticks = [];
+    for (let v = yMin; v <= max + 1e-6; v += step) ticks.push(v);
+    const ml = Math.max(44, 14 + Math.max(...ticks.map(v => fmtNum.format(v).length)) * 7);
+    const m = { t: 10, r: 14, b: 28, l: ml };
+    const pw = W - m.l - m.r;
+    const x = k => m.l + (N === 1 ? pw / 2 : (k - 1) / (N - 1) * pw);
+
+    // Change markers: a label row above the plot; labels that would collide go to a second row.
+    const marks = s.events.filter(e => e.k >= 1 && e.k <= N).map(e => ({ ...e, px: x(Math.max(1, e.k - 0.5)) })).sort((p, q) => p.px - q.px);
+    const ends = [];
+    for (const mk2 of marks) {
+      const w = mk2.label.length * 6.4 + 10;
+      let row = ends.findIndex(end => mk2.px - w / 2 > end);
+      if (row < 0) { row = ends.length; ends.push(-Infinity); }
+      ends[row] = mk2.px + w / 2;
+      mk2.row = row;
+      mk2.w = w;
+    }
+    m.t = 10 + ends.length * 16;
+    const ph = H - m.t - m.b;
+    const y = v => m.t + ph - ((v - yMin) / (max - yMin)) * ph;
+
+    const svg = svgEl('svg', { viewBox: `0 0 ${W} ${H}`, width: W, height: H, tabindex: '0', role: 'img' });
+    svg.setAttribute('aria-label',
+      `גרף קווי: ${isBal ? 'יתרה לסילוק' : 'החזר חודשי'} לפי חודש, התרחיש מול המצב הנוכחי. ` +
+      `מקסימום בתרחיש ${money(Math.max(...S))}, היום ${money(Math.max(...A))}. ` +
+      'אפשר לעבור בין החודשים עם החיצים. הנתונים המלאים מופיעים בטבלת ההשוואה.');
+
+    const grid = svgEl('g', { class: 'grid' });
+    for (const v of ticks) if (v > yMin) grid.append(svgEl('line', { x1: m.l, x2: W - m.r, y1: y(v), y2: y(v) }));
+    svg.append(grid);
+    for (const v of ticks) {
+      const tx = svgEl('text', { x: m.l - 8, y: y(v), 'text-anchor': 'end', 'dominant-baseline': 'middle' });
+      tx.textContent = fmtNum.format(v);
+      svg.append(tx);
+    }
+    svg.append(svgEl('line', { class: 'baseline', x1: m.l, x2: W - m.r, y1: m.t + ph, y2: m.t + ph }));
+
+    // X labels: years
+    const years = Math.ceil(N / 12);
+    const every = [1, 2, 5, 10].find(e => pw / years * e >= 26) || 10;
+    for (let yr = 1; yr <= years; yr++) {
+      if (yr !== 1 && yr % every !== 0) continue;
+      const tx = svgEl('text', { x: x(Math.min(N, (yr - 1) * 12 + 1)), y: H - 8, 'text-anchor': 'middle' });
+      tx.textContent = yr;
+      svg.append(tx);
+    }
+
+    // Markers
+    for (const mk2 of marks) {
+      svg.append(svgEl('line', { class: 'marker', x1: mk2.px, x2: mk2.px, y1: m.t - 2, y2: m.t + ph }));
+      const half = mk2.w / 2;
+      const cx = Math.min(W - half, Math.max(half, mk2.px));
+      const tx = svgEl('text', { class: 'mlabel rtl', x: cx, y: 12 + mk2.row * 16, 'text-anchor': 'middle' });
+      tx.textContent = mk2.label;
+      svg.append(tx);
+    }
+
+    // Lines: the scenario first, then the dashed current line on top, so both stay visible where they coincide.
+    const path = arr => arr.map((v, i) => `${i ? 'L' : 'M'}${x(i + 1).toFixed(1)},${y(v).toFixed(1)}`).join('');
+    svg.append(svgEl('path', { class: 'line scen', d: path(S) }));
+    svg.append(svgEl('path', { class: 'line base', d: path(A) }));
+
+    // Direct labels where the two lines are furthest apart: the higher line labelled above, the lower below.
+    const common = Math.min(A.length, S.length);
+    let at = 0, best = -1;
+    for (let i = 0; i < common; i++) { const d = Math.abs(S[i] - A[i]); if (d > best + 1e-9) { best = d; at = i; } }
+    if (best < (max - yMin) * 0.01) at = Math.round(common * 0.15);
+    const lx = x(at + 1);
+    const anchor = lx < m.l + 70 ? 'start' : lx > W - m.r - 70 ? 'end' : 'middle';
+    const sHigher = S[at] >= A[at];
+    const lab = (text, yy) => {
+      const tx = svgEl('text', { class: 'dlabel', x: lx, y: yy, 'text-anchor': anchor });
+      tx.textContent = text;
+      svg.append(tx);
+    };
+    const hi = Math.min(y(S[at]), y(A[at])), lo = Math.max(y(S[at]), y(A[at]));
+    lab(sHigher ? 'התרחיש' : 'המצב הנוכחי', Math.max(m.t + 10, hi - 8));
+    lab(sHigher ? 'המצב הנוכחי' : 'התרחיש', Math.min(m.t + ph - 6, lo + 18));
+
+    // Hover layer: crosshair + a dot on each line
+    const cross = svgEl('line', { class: 'cross', y1: m.t, y2: m.t + ph, x1: 0, x2: 0, visibility: 'hidden' });
+    const dotA = svgEl('circle', { r: 4, fill: 'var(--wi-base)', stroke: 'var(--surface)', 'stroke-width': 2, visibility: 'hidden' });
+    const dotS = svgEl('circle', { r: 4, fill: 'var(--s1)', stroke: 'var(--surface)', 'stroke-width': 2, visibility: 'hidden' });
+    svg.append(cross, dotA, dotS);
+
+    wiChartEl.insertBefore(svg, wiTipEl);
+    wiCs = { svg, A, S, N, x, y, m, ph, W, money, cross, dotA, dotS, extraAt: s.extraAt, isBal, active: -1 };
+
+    svg.addEventListener('pointermove', e => {
+      const r = svg.getBoundingClientRect();
+      const px = (e.clientX - r.left) * (W / r.width);
+      if (px < m.l - 6 || px > W - m.r + 6) { wiHideTip(); return; }
+      const k = Math.min(N, Math.max(1, Math.round((px - m.l) / pw * (N - 1)) + 1));
+      wiShowTip(k);
+    });
+    svg.addEventListener('pointerleave', wiHideTip);
+    svg.addEventListener('focus', () => wiShowTip(wiCs.active > 0 ? wiCs.active : 1));
+    svg.addEventListener('blur', wiHideTip);
+    svg.addEventListener('keydown', e => {
+      const cs = wiCs;
+      let k = cs.active > 0 ? cs.active : 1;
+      if (e.key === 'ArrowRight') k++;
+      else if (e.key === 'ArrowLeft') k--;
+      else if (e.key === 'PageUp') k += 12;
+      else if (e.key === 'PageDown') k -= 12;
+      else if (e.key === 'Home') k = 1;
+      else if (e.key === 'End') k = cs.N;
+      else if (e.key === 'Escape') { wiHideTip(); return; }
+      else return;
+      e.preventDefault();
+      wiShowTip(Math.min(cs.N, Math.max(1, k)));
+    });
+  }
+
+  function wiShowTip(k) {
+    const cs = wiCs;
+    if (!cs) return;
+    cs.active = k;
+    const a = cs.A[k - 1], s = cs.S[k - 1];
+    const cx = cs.x(k);
+    cs.cross.setAttribute('x1', cx); cs.cross.setAttribute('x2', cx);
+    cs.cross.setAttribute('visibility', 'visible');
+    const dot = (el, v) => {
+      if (v === undefined) { el.setAttribute('visibility', 'hidden'); return; }
+      el.setAttribute('cx', cx); el.setAttribute('cy', cs.y(v));
+      el.setAttribute('visibility', 'visible');
+    };
+    dot(cs.dotA, a);
+    dot(cs.dotS, s);
+
+    wiTipEl.textContent = '';
+    const title = document.createElement('div');
+    title.className = 't';
+    title.textContent = `חודש ${k} · ${yearOf(k)}`;
+    wiTipEl.append(title);
+    const row = (value, label, key, cls) => {
+      const r = document.createElement('div');
+      r.className = 'row' + (cls ? ' ' + cls : '');
+      const b = document.createElement('b');
+      b.textContent = value;
+      const sp = document.createElement('span');
+      if (key) {
+        const i = document.createElement('i');
+        i.className = 'key';
+        i.style.background = key;
+        sp.append(i);
+      }
+      sp.append(document.createTextNode(label));
+      r.append(b, sp);
+      wiTipEl.append(r);
+    };
+    const ended = 'ההלוואה נגמרה';
+    row(s === undefined ? ended : cs.money(s), 'התרחיש', 'var(--s1)');
+    row(a === undefined ? ended : cs.money(a), 'המצב הנוכחי', 'repeating-linear-gradient(90deg, var(--wi-base) 0 3px, transparent 3px 5px)');
+    row(diffText((s || 0) - (a || 0), cs.money), 'הפרש', null, 'total');
+    const extra = cs.extraAt.get(k);
+    if (extra) row(ils(extra), 'פירעון מוקדם', null, 'sep');
+
+    wiTipEl.classList.add('show');
+    const tw = wiTipEl.offsetWidth, th = wiTipEl.offsetHeight;
+    let left = cx + 14;
+    if (left + tw > cs.W) left = cx - 14 - tw;
+    left = Math.max(0, left);
+    const ys = [a, s].filter(v => v !== undefined).map(cs.y);
+    const top = Math.max(0, Math.min(Math.min(...ys) - th / 2, cs.m.t + cs.ph - th));
+    wiTipEl.style.transform = `translate(${left}px, ${top}px)`;
+  }
+
+  function wiHideTip() {
+    wiTipEl.classList.remove('show');
+    const cs = wiCs;
+    if (!cs) return;
+    for (const el of [cs.cross, cs.dotA, cs.dotS]) el.setAttribute('visibility', 'hidden');
+  }
+
+  let wiRaf = 0, wiLastWidth = 0;
+  new ResizeObserver(() => {
+    const w = wiChartEl.clientWidth;
+    if (w === wiLastWidth) return;
+    wiLastWidth = w;
+    cancelAnimationFrame(wiRaf);
+    wiRaf = requestAnimationFrame(renderWiChart);
+  }).observe(wiChartEl);
+
+  // ----- What-if events -----
+  function onWiField(el) {
+    const key = el.dataset.w;
+    if (!key) return;
+    const [lv, f] = key.split('.');
+    const L = wi[lv];
+    if (f === 'on') L.on = el.checked;
+    else {
+      if (el.type === 'radio' && !el.checked) return;
+      if (f === 'amount') L.amount = num(el.value.replace(/[^\d.]/g, ''));
+      else if (f === 'track' || f === 'mode') L[f] = el.value;
+      else L[f] = num(el.value);
+      // Editing a lever's value switches it on.
+      if (!L.on) { L.on = true; $(`[data-w="${lv}.on"]`).checked = true; }
+    }
+    saveWi();
+    renderWhatIf();
+  }
+  wiLeversEl.addEventListener('input', e => { if (e.target.matches('input[type="number"], input[type="text"]')) onWiField(e.target); });
+  wiLeversEl.addEventListener('change', e => { if (e.target.matches('input[type="checkbox"], input[type="radio"], select')) onWiField(e.target); });
+  wiLeversEl.addEventListener('focusout', e => {
+    if (e.target.dataset.w === 'prepay.amount' && okAmount(wi.prepay.amount)) e.target.value = n0(wi.prepay.amount);
+  });
+  $('#wi-reset').addEventListener('click', () => {
+    wi = wiDefaults();
+    saveWi();
+    renderWiInputs();
+    renderWhatIf();
+  });
+  for (const r of document.querySelectorAll('input[name="wi-view"]')) {
+    r.addEventListener('change', () => { if (r.checked) { wi.view = r.value; saveWi(); renderWiChart(); } });
+  }
+
+  // ---------- Tabs ----------
+  // "#whatif" in the address opens the second tab, so it can be linked to and Back works.
+  const tabsEl = $('.tabs');
+  const TAB_ORDER = ['calc', 'whatif'];
+  const tabFromHash = () => location.hash === '#whatif' ? 'whatif' : 'calc';
+  function showTab(name) {
+    for (const id of TAB_ORDER) {
+      const on = id === name;
+      const btn = $(`#tabbtn-${id}`);
+      btn.setAttribute('aria-selected', String(on));
+      btn.tabIndex = on ? 0 : -1;
+      $(`#tab-${id}`).hidden = !on;
+    }
+    if (name === 'whatif') renderWhatIf();
+  }
+  function scrollToTabs() {
+    const head = $('header');
+    const top = head.offsetTop + head.offsetHeight;
+    if (window.scrollY > top) window.scrollTo({ top });
+  }
+  function goTab(name) {
+    if (tabFromHash() !== name) {
+      try { history.pushState(null, '', name === 'whatif' ? '#whatif' : location.href.split('#')[0]); }
+      catch { location.hash = name; }
+    }
+    showTab(name);
+    scrollToTabs();
+  }
+  tabsEl.addEventListener('click', e => {
+    const b = e.target.closest('[data-tab]');
+    if (b) goTab(b.dataset.tab);
+  });
+  tabsEl.addEventListener('keydown', e => {
+    const i = TAB_ORDER.indexOf(tabFromHash());
+    let next;
+    if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') next = (i + 1) % TAB_ORDER.length;
+    else if (e.key === 'Home') next = 0;
+    else if (e.key === 'End') next = TAB_ORDER.length - 1;
+    else return;
+    e.preventDefault();
+    goTab(TAB_ORDER[next]);
+    $(`#tabbtn-${TAB_ORDER[next]}`).focus();
+  });
+  window.addEventListener('popstate', () => showTab(tabFromHash()));
+  window.addEventListener('hashchange', () => { showTab(tabFromHash()); scrollToTabs(); });
+
   // ---------- View counter (GoatCounter) ----------
   // Sends one anonymous "page viewed" request: page path, title, referrer and screen size.
   // No third-party script is loaded, no cookies are set, and nothing typed into the calculator is sent.
@@ -1364,7 +2211,9 @@
   // ---------- Init ----------
   renderTracks();
   renderSplitInputs();
+  renderWiInputs();
   update();
+  showTab(tabFromHash());
   countView();
 })();
 </script>

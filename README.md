@@ -15,6 +15,13 @@ The whole site is one static `index.html` with inline CSS and JavaScript, so the
 - Paying co-borrower (לווה משלם): give a percentage of the payment to a second person and see what each person pays, in the summary, the chart tooltip, the amortization table and the CSV
 - Amortization table, yearly or monthly, for the whole mix or a single track, with CSV export
 - "העתקת הנתונים" button: copies the mix, the summary, the borrower split and the average monthly payment per year as plain text
+- "מה אם?" tab (`#whatif`): starts from the mix on the first tab, without changing it, and lets you try:
+  - a prime rate change from a chosen month;
+  - a new rate for מ״צ / מל״צ tracks from their first reset (month 61);
+  - a different yearly CPI;
+  - an early repayment, either shortening the term or lowering the payment.
+
+  It compares the scenario with today in tiles, a table and per track, and draws a line chart of the monthly payment or remaining balance.
 - Inputs are saved only in the visitor's browser (`localStorage`) and are never sent anywhere
 - Anonymous view counter ([GoatCounter](https://www.goatcounter.com), site code `utn`): one request per page view with the page path, title, referrer and screen size. No third-party script, no cookies, and only on the live site
 
@@ -27,7 +34,13 @@ The schedule follows the rounding Israeli banks use:
 - each month's interest is rounded to the nearest agora, and principal repaid = payment − interest;
 - the last payment clears the remaining balance, so it is slightly lower.
 
-Rates are assumed to stay the same for the whole term, including on prime and variable tracks. Insurance (life and property) and fees are not included. The results are an estimate, not financial advice.
+On the first tab, rates are assumed to stay the same for the whole term, including on prime and variable tracks.
+
+On the "מה אם?" tab:
+- when a rate changes, the remaining balance is re-amortized over the remaining months, as banks do;
+- an early repayment is paid right after that month's payment.
+
+Insurance (life and property), fees and early-repayment fees are not included. The results are an estimate, not financial advice.
 
 ## Running and deploying
 
