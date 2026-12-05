@@ -6,7 +6,7 @@ The whole site is one static `index.html` with inline CSS and JavaScript, so the
 
 ## Features
 
-- Mix of up to 6 tracks: Prime, fixed unlinked (קל״צ), fixed CPI-linked (ק״צ), variable every 5 years linked / unlinked (מ״צ / מל״צ)
+- Mix of up to 6 tracks: Prime, fixed unlinked (קל״צ), fixed CPI-linked (ק״צ), variable CPI-linked every 5 years (מ״צ), variable unlinked every 1.5, 2, 3 or 5 years (מל״צ)
 - Term in years or months: the two fields stay in sync, and terms that aren't whole years (e.g. 270 months) work
 - Repayment methods: Spitzer (equal payments), equal principal (קרן שווה), bullet (בוליט)
 - Expected annual CPI for linked tracks; the balance is indexed monthly
@@ -17,7 +17,7 @@ The whole site is one static `index.html` with inline CSS and JavaScript, so the
 - "העתקת הנתונים" button: copies the mix, the summary, the borrower split and the average monthly payment per year as plain text
 - "מה אם?" tab (`#whatif`): starts from the mix on the first tab, without changing it, and lets you try:
   - a prime rate change from a chosen month;
-  - a new rate for מ״צ / מל״צ tracks from their first reset (month 61);
+  - a new rate for מ״צ / מל״צ tracks from each track's first reset (month 19, 25, 37 or 61, by its period);
   - a different yearly CPI;
   - an early repayment, either shortening the term or lowering the payment.
 
@@ -46,8 +46,3 @@ On the "מה אם?" tab:
 - an early repayment is paid right after that month's payment.
 
 Insurance (life and property), fees and early-repayment fees are not included. The results are an estimate, not financial advice.
-
-## Running and deploying
-
-- **Locally:** open `index.html` in a browser.
-- **Deploy:** commit to `main` and run `git push origin main`. GitHub Pages publishes it within a minute or two.

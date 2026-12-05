@@ -111,7 +111,8 @@
   .track-share { color: var(--text-2); font-size: .875rem; }
   .fields {
     display: grid; gap: 12px;
-    grid-template-columns: 2fr 1.3fr 1.4fr .8fr .9fr .9fr;
+    /* the track type gets the most room, so long names like "משתנה כל שנה וחצי לא צמודה (מל״צ)" fit */
+    grid-template-columns: 2.6fr 1.15fr 1.25fr .8fr .9fr .9fr;
     align-items: start;
   }
   .btn-remove {
@@ -185,9 +186,6 @@
   /* English words are longer: headers and track names may wrap, which only happens when a table would overflow. */
   :root[lang="en"] th { white-space: normal; }
   :root[lang="en"] #track-rows td:first-child, :root[lang="en"] #wi-track-rows td:first-child { white-space: normal; min-width: 15ch; }
-  @media (min-width: 861px) {
-    :root[lang="en"] .fields { grid-template-columns: 2.4fr 1.2fr 1.3fr .8fr .9fr .9fr; }
-  }
   thead th {
     position: sticky; top: 0; z-index: 1;
     background: var(--surface-2); color: var(--text-2); font-weight: 600;
@@ -299,10 +297,16 @@
   .empty { color: var(--text-2); padding: 12px 0; }
   .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 
-  @media (max-width: 860px) {
+  /* Track fields: the 6-column row needs the full page width (1080px) for the long track names; below it, fewer columns. */
+  @media (max-width: 1079px) {
     /* 4 columns: type (2) · amount · method / years · months · rate (2) */
     .fields { grid-template-columns: repeat(4, 1fr); }
     .fields .f-type, .fields .f-rate { grid-column: span 2; }
+  }
+  @media (max-width: 767px) {
+    /* 2 columns: type / amount · method / years · months / rate */
+    .fields { grid-template-columns: 1fr 1fr; }
+    .fields .f-type, .fields .f-rate { grid-column: 1 / -1; }
   }
   @media (max-width: 720px) {
     .levers { grid-template-columns: 1fr; }
@@ -323,9 +327,6 @@
     .stack td[data-label]::before { content: attr(data-label); display: block; font-size: .75rem; color: var(--text-2); font-weight: 400; }
     .card { padding: 16px; }
     header h1 { font-size: 1.6rem; }
-    /* 2 columns: type / amount · method / years · months / rate */
-    .fields { grid-template-columns: 1fr 1fr; }
-    .fields .f-type, .fields .f-rate { grid-column: 1 / -1; }
     .cpi-field { width: 100%; }
     .tiles { grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; }
     .tile { padding: 12px; }
@@ -566,11 +567,10 @@
       </div>
       <div>
         <dt data-i18n="dtVariable">מסלולי ריבית משתנה</dt>
-        <dd data-i18n="ddVariable" data-i18n-html>בפריים ובמסלולים המשתנים כל 5 שנים, הריבית יכולה לעלות או לרדת. המחשבון מניח שהריבית שהזנתם לא תשתנה, ולכן כדאי לבדוק גם תרחיש של עלייה בריבית, בלשונית <a href="#whatif">מה אם?</a></dd>
+        <dd data-i18n="ddVariable" data-i18n-html>בפריים ובמסלולים המשתנים (מ״צ ומל״צ), הריבית יכולה לעלות או לרדת. המחשבון מניח שהריבית שהזנתם לא תשתנה, ולכן כדאי לבדוק גם תרחיש של עלייה בריבית, בלשונית <a href="#whatif">מה אם?</a></dd>
       </div>
     </dl>
     <p class="disclaimer" data-i18n="disclaimer">החישוב להמחשה בלבד ואינו ייעוץ. הוא לא כולל ביטוח חיים וביטוח מבנה, עמלות או עמלת פירעון מוקדם. ריביות ברירת המחדל הן דוגמה ולא הצעה של בנק.</p>
-    <p class="disclaimer" data-i18n="privacy">פרטיות: הנתונים שמזינים נשמרים רק בדפדפן שלכם ולא נשלחים לשום מקום. האתר סופר צפיות באופן אנונימי (GoatCounter, ללא עוגיות).</p>
   </section>
   </div><!-- /#tab-calc -->
 
@@ -734,12 +734,17 @@
   const T = (he, en) => lang === 'en' ? en : he;
 
   // ---------- Config ----------
+  // reset: months between rate changes on a variable track (the first new rate applies in month reset + 1).
+  // The 5-year Malatz keeps the key "malatz" so saved mixes still load.
   const TRACKS = {
-    prime:  { name: 'פריים',                         en: 'Prime',                                      linked: false, rate: 5.0 },
-    kalatz: { name: 'קבועה לא צמודה (קל״צ)',          en: 'Fixed, unlinked (Kalatz)',                   linked: false, rate: 4.9 },
-    katz:   { name: 'קבועה צמודה (ק״צ)',              en: 'Fixed, CPI-linked (Katz)',                   linked: true,  rate: 3.4 },
-    matz:   { name: 'משתנה כל 5 שנים צמודה (מ״צ)',     en: '5-year variable, CPI-linked (Matz)',        linked: true,  rate: 3.6 },
-    malatz: { name: 'משתנה כל 5 שנים לא צמודה (מל״צ)', en: '5-year variable, unlinked (Malatz)',        linked: false, rate: 4.8 },
+    prime:    { name: 'פריים',                           en: 'Prime',                                linked: false, rate: 5.0 },
+    kalatz:   { name: 'קבועה לא צמודה (קל״צ)',            en: 'Fixed, unlinked (Kalatz)',             linked: false, rate: 4.9 },
+    katz:     { name: 'קבועה צמודה (ק״צ)',                en: 'Fixed, CPI-linked (Katz)',             linked: true,  rate: 3.4 },
+    matz:     { name: 'משתנה כל 5 שנים צמודה (מ״צ)',       en: '5-year variable, CPI-linked (Matz)',   linked: true,  rate: 3.6, reset: 60 },
+    malatz18: { name: 'משתנה כל שנה וחצי לא צמודה (מל״צ)', en: '1.5-year variable, unlinked (Malatz)', linked: false, rate: 4.8, reset: 18 },
+    malatz24: { name: 'משתנה כל שנתיים לא צמודה (מל״צ)',   en: '2-year variable, unlinked (Malatz)',   linked: false, rate: 4.8, reset: 24 },
+    malatz36: { name: 'משתנה כל 3 שנים לא צמודה (מל״צ)',   en: '3-year variable, unlinked (Malatz)',   linked: false, rate: 4.8, reset: 36 },
+    malatz:   { name: 'משתנה כל 5 שנים לא צמודה (מל״צ)',   en: '5-year variable, unlinked (Malatz)',   linked: false, rate: 4.8, reset: 60 },
   };
   const trackName = type => T(TRACKS[type].name, TRACKS[type].en);
   const METHODS = { spitzer: 'שפיצר', equal: 'קרן שווה', bullet: 'בוליט' };
@@ -1634,8 +1639,10 @@
   // ---------- What-if scenarios (second tab) ----------
   // Starts from the mix on the first tab (`current`) and never changes it; the scenario has its own saved state.
   const WI_STORE = 'mortgage-calc:whatif:v1';
-  const VARIABLE = new Set(['matz', 'malatz']);
-  const RESET_MONTH = 61; // variable tracks reset every 5 years: the first new rate applies from month 61
+  // Variable tracks: the first new rate applies in month reset + 1 (19, 25, 37 or 61). 0 = not a variable track.
+  const firstReset = t => TRACKS[t.type].reset ? TRACKS[t.type].reset + 1 : 0;
+  const resetsInTerm = t => firstReset(t) > 0 && t.months >= firstReset(t);
+  const PERIOD_NAMES = { 18: ['שנה וחצי', '1.5-year'], 24: ['שנתיים', '2-year'], 36: ['3 שנים', '3-year'], 60: ['5 שנים', '5-year'] };
   const LEVERS = ['prime', 'variable', 'cpi', 'prepay'];
   const LEVER_NAMES = { prime: ['שינוי בפריים', 'prime change'], variable: ['שינוי בנקודת היציאה', 'reset-point change'], cpi: ['מדד אחר', 'different CPI'], prepay: ['פירעון מוקדם', 'early repayment'] };
   const wiDefaults = () => ({
@@ -1691,7 +1698,7 @@
     const valid = current.valid;
     const has = {
       prime: valid.some(v => v.t.type === 'prime'),
-      variable: valid.some(v => VARIABLE.has(v.t.type) && v.t.months >= RESET_MONTH),
+      variable: valid.some(v => resetsInTerm(v.t)),
       cpi: valid.some(v => TRACKS[v.t.type].linked),
       prepay: valid.some(v => v.t.months > 1),
     };
@@ -1721,8 +1728,8 @@
       let from = null, newRate = t.rate;
       if (act('prime') && t.type === 'prime' && wi.prime.from <= t.months) {
         from = wi.prime.from; newRate = newRateOf(t.rate, wi.prime.delta);
-      } else if (act('variable') && VARIABLE.has(t.type) && t.months >= RESET_MONTH) {
-        from = RESET_MONTH; newRate = newRateOf(t.rate, wi.variable.delta);
+      } else if (act('variable') && resetsInTerm(t)) {
+        from = firstReset(t); newRate = newRateOf(t.rate, wi.variable.delta);
       }
       if (newRate === t.rate) from = null;
       const rateAt = from !== null ? (k => k >= from ? newRate : t.rate) : null;
@@ -1741,7 +1748,11 @@
     // Where each change kicks in: the first month it affects (for the chart markers and the "after the change" row).
     const events = [];
     if (tracks.some(x => x.from !== null && x.t.type === 'prime')) events.push({ k: wi.prime.from, label: T(`פריים ${signed(wi.prime.delta, fmtRate.format)}%`, `Prime ${signed(wi.prime.delta, fmtRate.format)}%`) });
-    if (tracks.some(x => x.from === RESET_MONTH && VARIABLE.has(x.t.type))) events.push({ k: RESET_MONTH, label: T(`נקודת יציאה ${signed(wi.variable.delta, fmtRate.format)}%`, `Reset point ${signed(wi.variable.delta, fmtRate.format)}%`) });
+    // One marker per reset month in the mix (e.g. month 25 for a 2-year track and 61 for a 5-year one).
+    const resetMonths = new Set(tracks.filter(x => x.from !== null && x.t.type !== 'prime').map(x => x.from));
+    for (const k of [...resetMonths].sort((a, b) => a - b)) {
+      events.push({ k, label: T(`נקודת יציאה ${signed(wi.variable.delta, fmtRate.format)}%`, `Reset point ${signed(wi.variable.delta, fmtRate.format)}%`) });
+    }
     if (mixSum.extra > 0) events.push({ k: wi.prepay.month + 1, label: T(`פירעון ${n0(mixSum.extra)} ₪`, `Repayment ₪${n0(mixSum.extra)}`) });
 
     return { has, ok, act, tracks, mix, mixSum, extraAt, events, prepayTracks };
@@ -1752,8 +1763,13 @@
   const LEVER_DESC = {
     prime: () => T('ריבית מסלולי הפריים משתנה מהחודש שבוחרים, וההחזר מחושב מחדש על היתרה ועל התקופה שנשארה.',
       'The rate on Prime tracks changes from the month you choose, and the payment is recalculated on the balance over the remaining term.'),
-    variable: () => T('בחודש 61 (תחילת שנה 6) הריבית במסלולים המשתנים מתעדכנת ונשארת כך עד הסוף.',
-      'In month 61 (the start of year 6) the rate on variable tracks resets and stays there to the end.'),
+    variable: () => {
+      // The reset months of the variable tracks in this mix, e.g. "month 25 on 2-year tracks, month 61 on 5-year tracks".
+      const periods = [...new Set(current.valid.filter(v => resetsInTerm(v.t)).map(v => TRACKS[v.t.type].reset))].sort((a, b) => a - b);
+      const list = periods.map(p => T(`חודש ${p + 1} במסלולי ${PERIOD_NAMES[p][0]}`, `month ${p + 1} on ${PERIOD_NAMES[p][1]} tracks`)).join(', ');
+      return T(`הריבית במסלולים המשתנים מתעדכנת בנקודת היציאה הראשונה של כל מסלול ונשארת כך עד הסוף: ${list}.`,
+        `The rate on variable tracks changes at each track's first reset and stays there to the end: ${list}.`);
+    },
     cpi: () => T(`במקום המדד שבלשונית המחשבון (${fmtRate.format(state.cpi)}%). משפיע רק על מסלולים צמודים.`,
       `Instead of the CPI on the Calculator tab (${fmtRate.format(state.cpi)}%). Affects CPI-linked tracks only.`),
     prepay: () => T('תשלום חד־פעמי מיד אחרי ההחזר של החודש שבוחרים. בלי עמלת פירעון.',
@@ -1761,7 +1777,7 @@
   };
   const LEVER_NA = {
     prime: () => T('אין מסלול פריים בתמהיל.', 'There is no Prime track in the mix.'),
-    variable: () => T('אין בתמהיל מסלול מ״צ או מל״צ שנמשך יותר מ-5 שנים.', 'There is no Matz or Malatz track longer than 5 years in the mix.'),
+    variable: () => T('אין בתמהיל מסלול מ״צ או מל״צ שנמשך מעבר לנקודת היציאה הראשונה שלו.', 'There is no Matz or Malatz track in the mix that runs past its first reset.'),
     cpi: () => T('אין מסלול צמוד מדד בתמהיל.', 'There is no CPI-linked track in the mix.'),
     prepay: () => T('אין מסלול שאפשר לפרוע בו.', 'There is no track to repay.'),
   };
@@ -2326,9 +2342,8 @@
       "dtRounding": "Rounding like the bank",
       "ddRounding": "The monthly rate is the yearly rate divided by 12. The monthly payment is rounded up to the agora and each month's interest is rounded to the agora, so the schedule matches bank statements to the agora. The last payment clears the balance, so it is slightly lower.",
       "dtVariable": "Variable-rate tracks",
-      "ddVariable": "On Prime and on the tracks that change every 5 years, the rate can go up or down. The calculator assumes the rate you entered won't change, so it's worth also checking a rate-rise scenario on the <a href=\"#whatif\">What if?</a> tab.",
+      "ddVariable": "On Prime and on the variable tracks (Matz and Malatz), the rate can go up or down. The calculator assumes the rate you entered won't change, so it's worth also checking a rate-rise scenario on the <a href=\"#whatif\">What if?</a> tab.",
       "disclaimer": "The calculation is for illustration only and isn't advice. It doesn't include life and property insurance, fees or early-repayment fees. The default rates are examples, not a bank's offer.",
-      "privacy": "Privacy: what you enter is saved only in your browser and is never sent anywhere. The site counts views anonymously (GoatCounter, no cookies).",
       "wiTitle": "What if?",
       "wiSub": "See how a change in the rate or the CPI, or an early repayment, would affect the mortgage. The mix on the Calculator tab doesn't change.",
       "wiReset": "Reset scenario",
