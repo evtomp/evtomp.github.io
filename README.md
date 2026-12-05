@@ -1,6 +1,6 @@
 # מחשבון משכנתא · Mortgage calculator
 
-A simple Hebrew (RTL) mortgage calculator, live at **https://www.utnet.info**.
+A simple mortgage calculator in Hebrew (RTL) and English, live at **https://www.utnet.info** (English: **https://www.utnet.info/?lang=en**).
 
 The whole site is one static `index.html` with inline CSS and JavaScript, so there's no build step and no dependencies. GitHub Pages serves it from the `main` branch, and `CNAME` points the custom domain at it.
 
@@ -22,6 +22,11 @@ The whole site is one static `index.html` with inline CSS and JavaScript, so the
   - an early repayment, either shortening the term or lowering the payment.
 
   It compares the scenario with today in tiles, a table and per track, and draws a line chart of the monthly payment or remaining balance.
+- English version: the English / עברית button in the header switches the whole page, including direction, number format, the copied text and the CSV, without losing the inputs or the open tab.
+  - Hebrew is the default; the choice is remembered in the browser.
+  - `?lang=en` or `?lang=he` in the address opens the page in that language.
+  - Track names keep the Hebrew term, e.g. "Fixed, unlinked (Kalatz)".
+  - The Hebrew text lives in the HTML; the English is in the `EN` dictionary and in `T(hebrew, english)` calls in the script.
 - Inputs are saved only in the visitor's browser (`localStorage`) and are never sent anywhere
 - Anonymous view counter ([GoatCounter](https://www.goatcounter.com), site code `utn`): one request per page view with the page path, title, referrer and screen size. No third-party script, no cookies, and only on the live site
 

@@ -62,6 +62,13 @@
 
   header h1 { font-size: 2rem; line-height: 1.2; margin: 0 0 6px; }
   header p { margin: 0; color: var(--text-2); max-width: 60ch; }
+  .head-row { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+  .lang-btn {
+    flex: none; margin-top: 2px; height: 36px; padding: 0 16px; border-radius: 999px; cursor: pointer;
+    border: 1px solid var(--field-border); background: var(--surface); color: var(--text);
+    font-size: .9375rem; font-weight: 600;
+  }
+  .lang-btn:hover { background: var(--surface-2); }
 
   .card {
     background: var(--surface);
@@ -175,6 +182,12 @@
   .table-wrap.tall { max-height: 520px; }
   table { width: 100%; border-collapse: collapse; font-size: .875rem; }
   th, td { padding: 9px 12px; text-align: start; white-space: nowrap; }
+  /* English words are longer: headers and track names may wrap, which only happens when a table would overflow. */
+  :root[lang="en"] th { white-space: normal; }
+  :root[lang="en"] #track-rows td:first-child, :root[lang="en"] #wi-track-rows td:first-child { white-space: normal; min-width: 15ch; }
+  @media (min-width: 861px) {
+    :root[lang="en"] .fields { grid-template-columns: 2.4fr 1.2fr 1.3fr .8fr .9fr .9fr; }
+  }
   thead th {
     position: sticky; top: 0; z-index: 1;
     background: var(--surface-2); color: var(--text-2); font-weight: 600;
@@ -199,12 +212,14 @@
   .chart svg.hovering .bar:not(.on) { opacity: .4; }
   .tip {
     position: absolute; top: 0; left: 0; pointer-events: none; z-index: 2;
-    direction: rtl; min-width: 170px;
+    direction: ltr; min-width: 170px;
     background: var(--surface); border: 1px solid var(--border); border-radius: 8px;
     box-shadow: 0 6px 20px rgba(0, 0, 0, .14);
     padding: 8px 12px; font-size: .8125rem;
     opacity: 0; transition: opacity .1s;
   }
+  :root[dir="rtl"] .tip { direction: rtl; }
+  :root[dir="ltr"] .tip .row { flex-direction: row-reverse; } /* label first, value last */
   .tip.show { opacity: 1; }
   .tip .t { color: var(--text-2); margin-bottom: 4px; }
   .tip .row { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 1px 0; }
@@ -277,7 +292,7 @@
   .chart .dlabel { font-size: 12px; font-weight: 600; fill: var(--text-2); }
   .chart .mlabel { font-size: 11.5px; fill: var(--text-2); }
   .chart .dlabel, .chart .mlabel { paint-order: stroke; stroke: var(--surface); stroke-width: 4px; stroke-linejoin: round; }
-  .chart .rtl { direction: rtl; unicode-bidi: embed; }
+  :root[dir="rtl"] .chart .rtl { direction: rtl; unicode-bidi: embed; }
   /* [hidden] must win over the display rules of .levers / .tiles / .card */
   #tab-whatif [hidden] { display: none !important; }
 
@@ -322,7 +337,7 @@
   }
   @media print {
     body { background: #fff; }
-    .btn, .btn-remove, .controls, .no-print, .tabs { display: none !important; }
+    .btn, .btn-remove, .controls, .no-print, .tabs, .lang-btn { display: none !important; }
     .card { break-inside: avoid; border-color: #ccc; }
     .table-wrap.tall { max-height: none; overflow: visible; }
   }
@@ -331,37 +346,40 @@
 <body>
 <div class="wrap">
   <header>
-    <h1>מחשבון משכנתא</h1>
-    <p>בנו תמהיל של מסלול אחד או יותר וקבלו את ההחזר החודשי, סך הריבית והצמדה למדד ולוח סילוקין מלא.</p>
+    <div class="head-row">
+      <h1 data-i18n="title">מחשבון משכנתא</h1>
+      <button type="button" class="lang-btn" id="lang-btn" lang="en">English</button>
+    </div>
+    <p data-i18n="intro">בנו תמהיל של מסלול אחד או יותר וקבלו את ההחזר החודשי, סך הריבית והצמדה למדד ולוח סילוקין מלא.</p>
   </header>
 
-  <nav class="tabs" role="tablist" aria-label="עמודי המחשבון">
-    <button type="button" class="tab" role="tab" id="tabbtn-calc" data-tab="calc" aria-controls="tab-calc" aria-selected="true">המחשבון</button>
-    <button type="button" class="tab" role="tab" id="tabbtn-whatif" data-tab="whatif" aria-controls="tab-whatif" aria-selected="false" tabindex="-1">מה אם? תרחישים</button>
+  <nav class="tabs" role="tablist" aria-label="עמודי המחשבון" data-i18n-aria="tabsLabel">
+    <button type="button" class="tab" role="tab" id="tabbtn-calc" data-tab="calc" aria-controls="tab-calc" aria-selected="true" data-i18n="tabCalc">המחשבון</button>
+    <button type="button" class="tab" role="tab" id="tabbtn-whatif" data-tab="whatif" aria-controls="tab-whatif" aria-selected="false" tabindex="-1" data-i18n="tabWhatif">מה אם? תרחישים</button>
   </nav>
 
-  <noscript><p class="card">המחשבון דורש JavaScript.</p></noscript>
+  <noscript><p class="card">המחשבון דורש JavaScript. <span lang="en" dir="ltr">The calculator requires JavaScript.</span></p></noscript>
 
   <div id="tab-calc" role="tabpanel" aria-labelledby="tabbtn-calc">
   <!-- Inputs -->
   <section class="card" aria-labelledby="mix-title">
     <div class="card-head">
       <div>
-        <h2 id="mix-title">תמהיל המשכנתא</h2>
-        <p class="sub">אפשר לשלב עד 6 מסלולים, ולכל אחד סכום, תקופה וריבית משלו.</p>
+        <h2 id="mix-title" data-i18n="mixTitle">תמהיל המשכנתא</h2>
+        <p class="sub" data-i18n="mixSub">אפשר לשלב עד 6 מסלולים, ולכל אחד סכום, תקופה וריבית משלו.</p>
       </div>
       <label class="field cpi-field">
-        <span>מדד שנתי צפוי (%)</span>
+        <span data-i18n="cpiLabel">מדד שנתי צפוי (%)</span>
         <input id="cpi" type="number" min="-5" max="20" step="0.1" inputmode="decimal">
-        <span class="hint">חל רק על מסלולים צמודים</span>
+        <span class="hint" data-i18n="cpiHint">חל רק על מסלולים צמודים</span>
       </label>
     </div>
 
     <div id="tracks"></div>
 
     <div class="tracks-foot">
-      <button type="button" class="btn" id="add-track">+ הוספת מסלול</button>
-      <div class="total-loan">סך ההלוואה: <b id="total-loan">—</b></div>
+      <button type="button" class="btn" id="add-track" data-i18n="addTrack">+ הוספת מסלול</button>
+      <div class="total-loan"><span data-i18n="totalLoan">סך ההלוואה:</span> <b id="total-loan">—</b></div>
     </div>
     <p class="warn" id="warn" role="status"></p>
   </section>
@@ -370,17 +388,17 @@
   <section class="card" aria-labelledby="split-title" id="split-card">
     <div class="card-head">
       <div>
-        <h2 id="split-title">חלוקת התשלום</h2>
-        <p class="sub">חלוקת ההחזר החודשי עם לווה נוסף לפי אחוז.</p>
+        <h2 id="split-title" data-i18n="splitTitle">חלוקת התשלום</h2>
+        <p class="sub" data-i18n="splitSub">חלוקת ההחזר החודשי עם לווה נוסף לפי אחוז.</p>
       </div>
       <label class="switch">
         <input type="checkbox" id="split-on">
-        <span>לווה משלם</span>
+        <span data-i18n="splitSwitch">לווה משלם</span>
       </label>
     </div>
     <div class="split-fields" id="split-fields" hidden>
-      <label class="field"><span>שם לווה ראשי</span><input type="text" data-s="name0" maxlength="30" autocomplete="off"></label>
-      <label class="field"><span>שם לווה משלם</span><input type="text" data-s="name1" maxlength="30" autocomplete="off"></label>
+      <label class="field"><span data-i18n="name0Label">שם לווה ראשי</span><input type="text" data-s="name0" maxlength="30" autocomplete="off"></label>
+      <label class="field"><span data-i18n="name1Label">שם לווה משלם</span><input type="text" data-s="name1" maxlength="30" autocomplete="off"></label>
       <div class="field split-pct">
         <label for="split-pct" id="split-pct-label"></label>
         <div class="pct-row">
@@ -395,48 +413,48 @@
   <!-- Summary -->
   <section class="card" aria-labelledby="sum-title">
     <div class="card-head">
-      <h2 id="sum-title">סיכום התמהיל</h2>
-      <button type="button" class="btn" id="copy" disabled>העתקת הנתונים</button>
+      <h2 id="sum-title" data-i18n="sumTitle">סיכום התמהיל</h2>
+      <button type="button" class="btn" id="copy" disabled data-i18n="copyBtn">העתקת הנתונים</button>
       <span class="sr-only" id="copy-status" role="status"></span>
     </div>
     <div id="results">
       <div class="tiles">
         <div class="tile hero">
-          <div class="label">החזר חודשי ראשון</div>
+          <div class="label" data-i18n="tFirst">החזר חודשי ראשון</div>
           <div class="value" id="t-first">—</div>
           <div class="note" id="t-first-note"></div>
         </div>
         <div class="tile">
-          <div class="label">החזר חודשי מקסימלי</div>
+          <div class="label" data-i18n="tMax">החזר חודשי מקסימלי</div>
           <div class="value" id="t-max">—</div>
           <div class="note" id="t-max-note"></div>
         </div>
         <div class="tile">
-          <div class="label">סך תשלומי ריבית</div>
+          <div class="label" data-i18n="tInterest">סך תשלומי ריבית</div>
           <div class="value" id="t-interest">—</div>
         </div>
         <div class="tile">
-          <div class="label">סך הפרשי הצמדה</div>
+          <div class="label" data-i18n="tLinkage">סך הפרשי הצמדה</div>
           <div class="value" id="t-linkage">—</div>
           <div class="note" id="t-linkage-note"></div>
         </div>
         <div class="tile">
-          <div class="label">סך כל ההחזרים</div>
+          <div class="label" data-i18n="tTotal">סך כל ההחזרים</div>
           <div class="value" id="t-total">—</div>
         </div>
         <div class="tile">
-          <div class="label">החזר לכל ₪1 שנלווה</div>
+          <div class="label" data-i18n="tPer">החזר לכל ₪1 שנלווה</div>
           <div class="value" id="t-per">—</div>
         </div>
       </div>
 
       <div id="split-results" hidden>
-        <h3 class="sub subhead">חלוקה בין הלווים</h3>
+        <h3 class="sub subhead" data-i18n="splitResTitle">חלוקה בין הלווים</h3>
         <div class="table-wrap">
           <table>
             <thead>
               <tr>
-                <th scope="col"><span class="sr-only">סעיף</span></th>
+                <th scope="col"><span class="sr-only" data-i18n="rowHead">סעיף</span></th>
                 <th scope="col" id="split-h0"></th>
                 <th scope="col" id="split-h1"></th>
               </tr>
@@ -446,35 +464,35 @@
         </div>
       </div>
 
-      <h3 class="sub subhead">פירוט לפי מסלול</h3>
+      <h3 class="sub subhead" data-i18n="byTrackTitle">פירוט לפי מסלול</h3>
       <div class="table-wrap">
         <table>
           <thead>
             <tr>
-              <th scope="col">מסלול</th>
-              <th scope="col">סכום</th>
-              <th scope="col">שיטה ותקופה</th>
-              <th scope="col">ריבית</th>
-              <th scope="col">החזר ראשון</th>
-              <th scope="col">החזר מקסימלי</th>
-              <th scope="col">סך ריבית</th>
-              <th scope="col">סך הצמדה</th>
-              <th scope="col">סך החזר</th>
+              <th scope="col" data-i18n="colTrack">מסלול</th>
+              <th scope="col" data-i18n="colAmount">סכום</th>
+              <th scope="col" data-i18n="colMethodTerm">שיטה ותקופה</th>
+              <th scope="col" data-i18n="colRate">ריבית</th>
+              <th scope="col" data-i18n="colFirst">החזר ראשון</th>
+              <th scope="col" data-i18n="colMax">החזר מקסימלי</th>
+              <th scope="col" data-i18n="colTotalInterest">סך ריבית</th>
+              <th scope="col" data-i18n="colTotalLinkage">סך הצמדה</th>
+              <th scope="col" data-i18n="colTotal">סך החזר</th>
             </tr>
           </thead>
           <tbody id="track-rows"></tbody>
         </table>
       </div>
     </div>
-    <p class="empty" id="empty" hidden>הזינו סכום, תקופה וריבית לפחות במסלול אחד כדי לראות את התוצאות.</p>
+    <p class="empty" id="empty" hidden data-i18n="emptyMsg">הזינו סכום, תקופה וריבית לפחות במסלול אחד כדי לראות את התוצאות.</p>
   </section>
 
   <!-- Chart -->
   <section class="card" aria-labelledby="chart-title" id="chart-card">
     <div class="card-head">
       <div>
-        <h2 id="chart-title">התפתחות ההחזר החודשי</h2>
-        <p class="sub">החזר חודשי ממוצע בכל שנה, כל המסלולים יחד (₪)</p>
+        <h2 id="chart-title" data-i18n="chartTitle">התפתחות ההחזר החודשי</h2>
+        <p class="sub" data-i18n="chartSub">החזר חודשי ממוצע בכל שנה, כל המסלולים יחד (₪)</p>
       </div>
     </div>
     <ul class="legend" id="legend"></ul>
@@ -487,19 +505,19 @@
   <section class="card" aria-labelledby="sched-title" id="sched-card">
     <div class="card-head">
       <div>
-        <h2 id="sched-title">לוח סילוקין</h2>
-        <p class="sub">ההחזר מתחלק לקרן, ריבית והפרשי הצמדה. היתרה מוצגת אחרי התשלום.</p>
+        <h2 id="sched-title" data-i18n="schedTitle">לוח סילוקין</h2>
+        <p class="sub" data-i18n="schedSub">ההחזר מתחלק לקרן, ריבית והפרשי הצמדה. היתרה מוצגת אחרי התשלום.</p>
       </div>
       <div class="controls">
         <label class="field">
-          <span>הצגה עבור</span>
+          <span data-i18n="showFor">הצגה עבור</span>
           <select id="sched-track"></select>
         </label>
-        <div class="seg" role="radiogroup" aria-label="תצוגה">
-          <label><input type="radio" name="period" value="year" checked>שנתי</label>
-          <label><input type="radio" name="period" value="month">חודשי</label>
+        <div class="seg" role="radiogroup" aria-label="תצוגה" data-i18n-aria="viewLabel">
+          <label><input type="radio" name="period" value="year" checked><span data-i18n="yearly">שנתי</span></label>
+          <label><input type="radio" name="period" value="month"><span data-i18n="monthly">חודשי</span></label>
         </div>
-        <button type="button" class="btn" id="csv">הורדה ל-CSV</button>
+        <button type="button" class="btn" id="csv" data-i18n="csvBtn">הורדה ל-CSV</button>
       </div>
     </div>
     <div class="table-wrap tall">
@@ -507,13 +525,13 @@
         <thead>
           <tr>
             <th scope="col" id="sched-period-col">שנה</th>
-            <th scope="col">החזר</th>
+            <th scope="col" data-i18n="colPayment">החזר</th>
             <th scope="col" class="col-split" id="sched-h0"></th>
             <th scope="col" class="col-split" id="sched-h1"></th>
-            <th scope="col">קרן</th>
-            <th scope="col">ריבית</th>
-            <th scope="col" class="col-linkage">הצמדה</th>
-            <th scope="col">יתרה לסילוק</th>
+            <th scope="col" data-i18n="colPrincipal">קרן</th>
+            <th scope="col" data-i18n="colInterest">ריבית</th>
+            <th scope="col" class="col-linkage" data-i18n="colLinkage">הצמדה</th>
+            <th scope="col" data-i18n="colBalance">יתרה לסילוק</th>
           </tr>
         </thead>
         <tbody id="sched-rows"></tbody>
@@ -524,35 +542,35 @@
 
   <!-- Explainer -->
   <section class="card explain" aria-labelledby="exp-title">
-    <div class="card-head"><h2 id="exp-title">מושגים בקצרה</h2></div>
+    <div class="card-head"><h2 id="exp-title" data-i18n="expTitle">מושגים בקצרה</h2></div>
     <dl>
       <div>
-        <dt>לוח שפיצר</dt>
-        <dd>ההחזר החודשי קבוע לאורך כל התקופה (לפני הצמדה). בשנים הראשונות רוב ההחזר הולך לריבית, ועם הזמן החלק של הקרן גדל.</dd>
+        <dt data-i18n="dtSpitzer">לוח שפיצר</dt>
+        <dd data-i18n="ddSpitzer">ההחזר החודשי קבוע לאורך כל התקופה (לפני הצמדה). בשנים הראשונות רוב ההחזר הולך לריבית, ועם הזמן החלק של הקרן גדל.</dd>
       </div>
       <div>
-        <dt>קרן שווה</dt>
-        <dd>בכל חודש מחזירים חלק שווה מהקרן ועליו את הריבית. ההחזר הראשון גבוה יותר ויורד עם הזמן, וסך הריבית נמוך יותר מבשפיצר.</dd>
+        <dt data-i18n="dtEqual">קרן שווה</dt>
+        <dd data-i18n="ddEqual">בכל חודש מחזירים חלק שווה מהקרן ועליו את הריבית. ההחזר הראשון גבוה יותר ויורד עם הזמן, וסך הריבית נמוך יותר מבשפיצר.</dd>
       </div>
       <div>
-        <dt>בוליט</dt>
-        <dd>לאורך התקופה משלמים רק ריבית, ואת כל הקרן מחזירים בתשלום אחד בסוף.</dd>
+        <dt data-i18n="dtBullet">בוליט</dt>
+        <dd data-i18n="ddBullet">לאורך התקופה משלמים רק ריבית, ואת כל הקרן מחזירים בתשלום אחד בסוף.</dd>
       </div>
       <div>
-        <dt>מסלול צמוד מדד</dt>
-        <dd>יתרת ההלוואה מתעדכנת כל חודש לפי מדד המחירים לצרכן, ולכן גם ההחזר. המחשבון מניח אינפלציה שנתית קבועה לפי מה שהזנתם.</dd>
+        <dt data-i18n="dtLinked">מסלול צמוד מדד</dt>
+        <dd data-i18n="ddLinked">יתרת ההלוואה מתעדכנת כל חודש לפי מדד המחירים לצרכן, ולכן גם ההחזר. המחשבון מניח אינפלציה שנתית קבועה לפי מה שהזנתם.</dd>
       </div>
       <div>
-        <dt>עיגול כמו בבנק</dt>
-        <dd>הריבית החודשית היא הריבית השנתית חלקי 12. ההחזר החודשי מעוגל כלפי מעלה לאגורה, והריבית של כל חודש מעוגלת לאגורה, כך שלוח הסילוקין תואם את דפי הבנק עד האגורה. ההחזר האחרון סוגר את היתרה, ולכן הוא מעט נמוך יותר.</dd>
+        <dt data-i18n="dtRounding">עיגול כמו בבנק</dt>
+        <dd data-i18n="ddRounding">הריבית החודשית היא הריבית השנתית חלקי 12. ההחזר החודשי מעוגל כלפי מעלה לאגורה, והריבית של כל חודש מעוגלת לאגורה, כך שלוח הסילוקין תואם את דפי הבנק עד האגורה. ההחזר האחרון סוגר את היתרה, ולכן הוא מעט נמוך יותר.</dd>
       </div>
       <div>
-        <dt>מסלולי ריבית משתנה</dt>
-        <dd>בפריים ובמסלולים המשתנים כל 5 שנים, הריבית יכולה לעלות או לרדת. המחשבון מניח שהריבית שהזנתם לא תשתנה, ולכן כדאי לבדוק גם תרחיש של עלייה בריבית, בלשונית <a href="#whatif">מה אם?</a></dd>
+        <dt data-i18n="dtVariable">מסלולי ריבית משתנה</dt>
+        <dd data-i18n="ddVariable" data-i18n-html>בפריים ובמסלולים המשתנים כל 5 שנים, הריבית יכולה לעלות או לרדת. המחשבון מניח שהריבית שהזנתם לא תשתנה, ולכן כדאי לבדוק גם תרחיש של עלייה בריבית, בלשונית <a href="#whatif">מה אם?</a></dd>
       </div>
     </dl>
-    <p class="disclaimer">החישוב להמחשה בלבד ואינו ייעוץ. הוא לא כולל ביטוח חיים וביטוח מבנה, עמלות או עמלת פירעון מוקדם. ריביות ברירת המחדל הן דוגמה ולא הצעה של בנק.</p>
-    <p class="disclaimer">פרטיות: הנתונים שמזינים נשמרים רק בדפדפן שלכם ולא נשלחים לשום מקום. האתר סופר צפיות באופן אנונימי (GoatCounter, ללא עוגיות).</p>
+    <p class="disclaimer" data-i18n="disclaimer">החישוב להמחשה בלבד ואינו ייעוץ. הוא לא כולל ביטוח חיים וביטוח מבנה, עמלות או עמלת פירעון מוקדם. ריביות ברירת המחדל הן דוגמה ולא הצעה של בנק.</p>
+    <p class="disclaimer" data-i18n="privacy">פרטיות: הנתונים שמזינים נשמרים רק בדפדפן שלכם ולא נשלחים לשום מקום. האתר סופר צפיות באופן אנונימי (GoatCounter, ללא עוגיות).</p>
   </section>
   </div><!-- /#tab-calc -->
 
@@ -561,52 +579,52 @@
     <section class="card" aria-labelledby="wi-title">
       <div class="card-head">
         <div>
-          <h2 id="wi-title">מה אם?</h2>
-          <p class="sub">בודקים איך שינוי בריבית, במדד או פירעון מוקדם ישפיעו על המשכנתא. התמהיל שבלשונית המחשבון לא משתנה.</p>
+          <h2 id="wi-title" data-i18n="wiTitle">מה אם?</h2>
+          <p class="sub" data-i18n="wiSub">בודקים איך שינוי בריבית, במדד או פירעון מוקדם ישפיעו על המשכנתא. התמהיל שבלשונית המחשבון לא משתנה.</p>
         </div>
-        <button type="button" class="btn" id="wi-reset">איפוס התרחיש</button>
+        <button type="button" class="btn" id="wi-reset" data-i18n="wiReset">איפוס התרחיש</button>
       </div>
       <p class="wi-base" id="wi-base"></p>
-      <p class="empty" id="wi-empty" hidden>כדי לבדוק תרחישים, הזינו קודם תמהיל בלשונית <a href="#calc">המחשבון</a>.</p>
+      <p class="empty" id="wi-empty" hidden data-i18n="wiEmpty" data-i18n-html>כדי לבדוק תרחישים, הזינו קודם תמהיל בלשונית <a href="#calc">המחשבון</a>.</p>
 
       <div class="levers" id="wi-levers">
         <div class="lever" data-lever="prime">
-          <label class="switch"><input type="checkbox" data-w="prime.on"><span>שינוי בריבית הפריים</span></label>
+          <label class="switch"><input type="checkbox" data-w="prime.on"><span data-i18n="lvPrime">שינוי בריבית הפריים</span></label>
           <p class="desc" data-desc></p>
           <div class="lever-fields">
-            <label class="field"><span>שינוי (נקודות אחוז)</span><input type="number" step="0.25" min="-10" max="10" inputmode="decimal" data-w="prime.delta"></label>
-            <label class="field"><span>החל מחודש</span><input type="number" step="1" min="1" max="480" inputmode="numeric" data-w="prime.from"><span class="hint" data-hint="prime.from"></span></label>
+            <label class="field"><span data-i18n="lvDelta">שינוי (נקודות אחוז)</span><input type="number" step="0.25" min="-10" max="10" inputmode="decimal" data-w="prime.delta"></label>
+            <label class="field"><span data-i18n="lvFrom">החל מחודש</span><input type="number" step="1" min="1" max="480" inputmode="numeric" data-w="prime.from"><span class="hint" data-hint="prime.from"></span></label>
           </div>
         </div>
 
         <div class="lever" data-lever="variable">
-          <label class="switch"><input type="checkbox" data-w="variable.on"><span>שינוי בנקודת היציאה (מ״צ / מל״צ)</span></label>
+          <label class="switch"><input type="checkbox" data-w="variable.on"><span data-i18n="lvVariable">שינוי בנקודת היציאה (מ״צ / מל״צ)</span></label>
           <p class="desc" data-desc></p>
           <div class="lever-fields">
-            <label class="field"><span>שינוי (נקודות אחוז)</span><input type="number" step="0.25" min="-10" max="10" inputmode="decimal" data-w="variable.delta"></label>
+            <label class="field"><span data-i18n="lvDelta">שינוי (נקודות אחוז)</span><input type="number" step="0.25" min="-10" max="10" inputmode="decimal" data-w="variable.delta"></label>
           </div>
         </div>
 
         <div class="lever" data-lever="cpi">
-          <label class="switch"><input type="checkbox" data-w="cpi.on"><span>מדד אחר</span></label>
+          <label class="switch"><input type="checkbox" data-w="cpi.on"><span data-i18n="lvCpi">מדד אחר</span></label>
           <p class="desc" data-desc></p>
           <div class="lever-fields">
-            <label class="field"><span>מדד שנתי בתרחיש (%)</span><input type="number" step="0.1" min="-5" max="20" inputmode="decimal" data-w="cpi.value"></label>
+            <label class="field"><span data-i18n="lvCpiValue">מדד שנתי בתרחיש (%)</span><input type="number" step="0.1" min="-5" max="20" inputmode="decimal" data-w="cpi.value"></label>
           </div>
         </div>
 
         <div class="lever" data-lever="prepay">
-          <label class="switch"><input type="checkbox" data-w="prepay.on"><span>פירעון מוקדם</span></label>
+          <label class="switch"><input type="checkbox" data-w="prepay.on"><span data-i18n="lvPrepay">פירעון מוקדם</span></label>
           <p class="desc" data-desc></p>
           <div class="lever-fields">
-            <label class="field"><span>סכום (₪)</span><input type="text" inputmode="numeric" autocomplete="off" data-w="prepay.amount"><span class="hint" data-hint="prepay.amount"></span></label>
-            <label class="field"><span>בחודש</span><input type="number" step="1" min="1" max="479" inputmode="numeric" data-w="prepay.month"><span class="hint" data-hint="prepay.month"></span></label>
-            <label class="field full"><span>מאיזה מסלול</span><select data-w="prepay.track"></select></label>
+            <label class="field"><span data-i18n="amountLabel">סכום (₪)</span><input type="text" inputmode="numeric" autocomplete="off" data-w="prepay.amount"><span class="hint" data-hint="prepay.amount"></span></label>
+            <label class="field"><span data-i18n="lvMonth">בחודש</span><input type="number" step="1" min="1" max="479" inputmode="numeric" data-w="prepay.month"><span class="hint" data-hint="prepay.month"></span></label>
+            <label class="field full"><span data-i18n="lvTrack">מאיזה מסלול</span><select data-w="prepay.track"></select></label>
             <div class="field full">
-              <span id="wi-mode-label">אחרי הפירעון</span>
+              <span id="wi-mode-label" data-i18n="lvMode">אחרי הפירעון</span>
               <div class="seg" role="radiogroup" aria-labelledby="wi-mode-label">
-                <label><input type="radio" name="wi-mode" value="shorten" data-w="prepay.mode">קיצור תקופה</label>
-                <label><input type="radio" name="wi-mode" value="reduce" data-w="prepay.mode">הקטנת החזר</label>
+                <label><input type="radio" name="wi-mode" value="shorten" data-w="prepay.mode"><span data-i18n="shorten">קיצור תקופה</span></label>
+                <label><input type="radio" name="wi-mode" value="reduce" data-w="prepay.mode"><span data-i18n="reduce">הקטנת החזר</span></label>
               </div>
             </div>
           </div>
@@ -616,45 +634,45 @@
     </section>
 
     <section class="card" aria-labelledby="wi-cmp-title" id="wi-cmp-card">
-      <div class="card-head"><h2 id="wi-cmp-title">התרחיש מול המצב הנוכחי</h2></div>
+      <div class="card-head"><h2 id="wi-cmp-title" data-i18n="cmpTitle">התרחיש מול המצב הנוכחי</h2></div>
       <div class="tiles cmp-heroes">
         <div class="tile hero">
-          <div class="label">החזר חודשי מקסימלי בתרחיש</div>
+          <div class="label" data-i18n="wiMaxLabel">החזר חודשי מקסימלי בתרחיש</div>
           <div class="value" id="wi-max">—</div>
           <div class="note" id="wi-max-note"></div>
         </div>
         <div class="tile hero">
-          <div class="label">סך כל ההחזרים בתרחיש</div>
+          <div class="label" data-i18n="wiTotalLabel">סך כל ההחזרים בתרחיש</div>
           <div class="value" id="wi-total">—</div>
           <div class="note" id="wi-total-note"></div>
         </div>
       </div>
-      <h3 class="sub subhead">השוואה</h3>
+      <h3 class="sub subhead" data-i18n="cmpSub">השוואה</h3>
       <div class="table-wrap">
         <table class="stack">
           <thead>
             <tr>
-              <th scope="col"><span class="sr-only">סעיף</span></th>
-              <th scope="col">המצב הנוכחי</th>
-              <th scope="col">התרחיש</th>
-              <th scope="col">הפרש</th>
+              <th scope="col"><span class="sr-only" data-i18n="rowHead">סעיף</span></th>
+              <th scope="col" data-i18n="colToday">המצב הנוכחי</th>
+              <th scope="col" data-i18n="colScenario">התרחיש</th>
+              <th scope="col" data-i18n="colDiff">הפרש</th>
             </tr>
           </thead>
           <tbody id="wi-rows"></tbody>
         </table>
       </div>
-      <h3 class="sub subhead">לפי מסלול</h3>
+      <h3 class="sub subhead" data-i18n="byTrackSub">לפי מסלול</h3>
       <div class="table-wrap">
         <table class="stack">
           <thead>
             <tr>
-              <th scope="col">מסלול</th>
-              <th scope="col">ריבית</th>
-              <th scope="col">החזר ראשון</th>
-              <th scope="col">החזר מקסימלי</th>
-              <th scope="col">תקופה</th>
-              <th scope="col">סך החזר</th>
-              <th scope="col">הפרש בסך ההחזר</th>
+              <th scope="col" data-i18n="colTrack">מסלול</th>
+              <th scope="col" data-i18n="colRate">ריבית</th>
+              <th scope="col" data-i18n="colFirst">החזר ראשון</th>
+              <th scope="col" data-i18n="colMax">החזר מקסימלי</th>
+              <th scope="col" data-i18n="colTerm">תקופה</th>
+              <th scope="col" data-i18n="colTotal">סך החזר</th>
+              <th scope="col" data-i18n="colDiffTotal">הפרש בסך ההחזר</th>
             </tr>
           </thead>
           <tbody id="wi-track-rows"></tbody>
@@ -665,19 +683,19 @@
     <section class="card" aria-labelledby="wi-chart-title" id="wi-chart-card">
       <div class="card-head">
         <div>
-          <h2 id="wi-chart-title">לאורך התקופה</h2>
+          <h2 id="wi-chart-title" data-i18n="wiChartTitle">לאורך התקופה</h2>
           <p class="sub" id="wi-chart-sub"></p>
         </div>
-        <div class="seg" role="radiogroup" aria-label="מה להציג בגרף">
-          <label><input type="radio" name="wi-view" value="payment">החזר חודשי</label>
-          <label><input type="radio" name="wi-view" value="balance">יתרה לסילוק</label>
+        <div class="seg" role="radiogroup" aria-label="מה להציג בגרף" data-i18n-aria="chartViewLabel">
+          <label><input type="radio" name="wi-view" value="payment"><span data-i18n="viewPayment">החזר חודשי</span></label>
+          <label><input type="radio" name="wi-view" value="balance"><span data-i18n="viewBalance">יתרה לסילוק</span></label>
         </div>
       </div>
       <ul class="legend" id="wi-legend"></ul>
       <div class="chart" id="wi-chart">
         <div class="tip" id="wi-tip" aria-hidden="true"></div>
       </div>
-      <p class="disclaimer">התרחיש להמחשה בלבד. הוא לא כולל עמלת פירעון מוקדם, ביטוחים או שינויים נוספים בריבית מעבר למה שהוגדר כאן.</p>
+      <p class="disclaimer" data-i18n="wiDisclaimer">התרחיש להמחשה בלבד. הוא לא כולל עמלת פירעון מוקדם, ביטוחים או שינויים נוספים בריבית מעבר למה שהוגדר כאן.</p>
     </section>
   </div><!-- /#tab-whatif -->
 </div>
@@ -685,17 +703,17 @@
 <template id="track-tpl">
   <div class="track">
     <div class="track-head">
-      <span class="track-title">מסלול <span data-num></span></span>
+      <span class="track-title"><span data-i18n="trackWord">מסלול</span> <span data-num></span></span>
       <span class="track-share" data-share></span>
-      <button type="button" class="btn-remove" data-remove>✕ הסרה</button>
+      <button type="button" class="btn-remove" data-remove data-i18n="removeBtn">✕ הסרה</button>
     </div>
     <div class="fields">
-      <label class="field f-type"><span>סוג מסלול</span><select data-k="type"></select></label>
-      <label class="field"><span>סכום (₪)</span><input data-k="amount" type="text" inputmode="numeric" autocomplete="off"></label>
-      <label class="field"><span>שיטת החזר</span><select data-k="method"></select></label>
-      <label class="field"><span>תקופה (שנים)</span><input data-k="years" type="number" min="1" max="40" step="any" inputmode="decimal"></label>
-      <label class="field"><span>תקופה (חודשים)</span><input data-k="months" type="number" min="12" max="480" step="1" inputmode="numeric"><span class="hint" data-term></span></label>
-      <label class="field f-rate"><span>ריבית שנתית (%)</span><input data-k="rate" type="number" min="0" max="30" step="0.05" inputmode="decimal"></label>
+      <label class="field f-type"><span data-i18n="fType">סוג מסלול</span><select data-k="type"></select></label>
+      <label class="field"><span data-i18n="amountLabel">סכום (₪)</span><input data-k="amount" type="text" inputmode="numeric" autocomplete="off"></label>
+      <label class="field"><span data-i18n="fMethod">שיטת החזר</span><select data-k="method"></select></label>
+      <label class="field"><span data-i18n="fYears">תקופה (שנים)</span><input data-k="years" type="number" min="1" max="40" step="any" inputmode="decimal"></label>
+      <label class="field"><span data-i18n="fMonths">תקופה (חודשים)</span><input data-k="months" type="number" min="12" max="480" step="1" inputmode="numeric"><span class="hint" data-term></span></label>
+      <label class="field f-rate"><span data-i18n="fRate">ריבית שנתית (%)</span><input data-k="rate" type="number" min="0" max="30" step="0.05" inputmode="decimal"></label>
     </div>
   </div>
 </template>
@@ -704,30 +722,52 @@
 (() => {
   'use strict';
 
+  // ---------- Language ----------
+  // Hebrew is the default. ?lang=en in the address, or the saved choice, shows the English version.
+  const LANG_STORE = 'mortgage-calc:lang';
+  let lang = (() => {
+    const q = new URLSearchParams(location.search).get('lang');
+    if (q === 'en' || q === 'he') { try { localStorage.setItem(LANG_STORE, q); } catch { /* private mode */ } return q; }
+    try { return localStorage.getItem(LANG_STORE) === 'en' ? 'en' : 'he'; } catch { return 'he'; }
+  })();
+  // T(hebrew, english): the text for the current language.
+  const T = (he, en) => lang === 'en' ? en : he;
+
   // ---------- Config ----------
   const TRACKS = {
-    prime:  { name: 'פריים',                         linked: false, rate: 5.0 },
-    kalatz: { name: 'קבועה לא צמודה (קל״צ)',          linked: false, rate: 4.9 },
-    katz:   { name: 'קבועה צמודה (ק״צ)',              linked: true,  rate: 3.4 },
-    matz:   { name: 'משתנה כל 5 שנים צמודה (מ״צ)',     linked: true,  rate: 3.6 },
-    malatz: { name: 'משתנה כל 5 שנים לא צמודה (מל״צ)', linked: false, rate: 4.8 },
+    prime:  { name: 'פריים',                         en: 'Prime',                                      linked: false, rate: 5.0 },
+    kalatz: { name: 'קבועה לא צמודה (קל״צ)',          en: 'Fixed, unlinked (Kalatz)',                   linked: false, rate: 4.9 },
+    katz:   { name: 'קבועה צמודה (ק״צ)',              en: 'Fixed, CPI-linked (Katz)',                   linked: true,  rate: 3.4 },
+    matz:   { name: 'משתנה כל 5 שנים צמודה (מ״צ)',     en: '5-year variable, CPI-linked (Matz)',        linked: true,  rate: 3.6 },
+    malatz: { name: 'משתנה כל 5 שנים לא צמודה (מל״צ)', en: '5-year variable, unlinked (Malatz)',        linked: false, rate: 4.8 },
   };
+  const trackName = type => T(TRACKS[type].name, TRACKS[type].en);
   const METHODS = { spitzer: 'שפיצר', equal: 'קרן שווה', bullet: 'בוליט' };
+  const METHODS_EN = { spitzer: 'Spitzer', equal: 'Equal principal', bullet: 'Bullet' };
+  const methodName = k => T(METHODS[k], METHODS_EN[k]);
   const MAX_TRACKS = 6;
   const STORE = 'mortgage-calc:v1';
   const SERIES = [
-    { k: 'principal', label: 'קרן',    color: 'var(--s1)' },
-    { k: 'interest',  label: 'ריבית',  color: 'var(--s2)' },
-    { k: 'linkage',   label: 'הצמדה', color: 'var(--s3)' },
+    { k: 'principal', get label() { return T('קרן', 'Principal'); },   color: 'var(--s1)' },
+    { k: 'interest',  get label() { return T('ריבית', 'Interest'); },  color: 'var(--s2)' },
+    { k: 'linkage',   get label() { return T('הצמדה', 'CPI linkage'); }, color: 'var(--s3)' },
   ];
 
-  const fmtNum = new Intl.NumberFormat('he-IL', { maximumFractionDigits: 0 });
-  const fmtILS = new Intl.NumberFormat('he-IL', { style: 'currency', currency: 'ILS', minimumFractionDigits: 0, maximumFractionDigits: 0 });
-  const fmt2 = new Intl.NumberFormat('he-IL', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  // Number formats follow the language: the same digits, only the ₪ placement differs.
+  let fmtNum, fmtILS, fmt2, fmtILS2, fmtPct, fmtRate;
+  function setFormats() {
+    const loc = T('he-IL', 'en-IL');
+    fmtNum = new Intl.NumberFormat(loc, { maximumFractionDigits: 0 });
+    fmtILS = new Intl.NumberFormat(loc, { style: 'currency', currency: 'ILS', minimumFractionDigits: 0, maximumFractionDigits: 0 });
+    fmt2 = new Intl.NumberFormat(loc, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    // Monthly payments are shown to the agora, as on a bank statement.
+    fmtILS2 = new Intl.NumberFormat(loc, { style: 'currency', currency: 'ILS', minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    fmtPct = new Intl.NumberFormat(loc, { maximumFractionDigits: 1 });
+    fmtRate = new Intl.NumberFormat(loc, { maximumFractionDigits: 2 });
+  }
+  setFormats();
   const ils = v => fmtILS.format(Math.round(v));
   const n0 = v => fmtNum.format(Math.round(v));
-  // Monthly payments are shown to the agora, as on a bank statement.
-  const fmtILS2 = new Intl.NumberFormat('he-IL', { style: 'currency', currency: 'ILS', minimumFractionDigits: 2, maximumFractionDigits: 2 });
   const ils2 = v => fmtILS2.format(v);
   const n2 = v => fmt2.format(v);
 
@@ -736,6 +776,10 @@
 
   // ---------- State ----------
   const DEFAULT_NAMES = ['לווה א', 'לווה ב'];
+  const DEFAULT_NAMES_EN = ['Borrower A', 'Borrower B'];
+  const defaultName = i => T(DEFAULT_NAMES[i], DEFAULT_NAMES_EN[i]);
+  // A default name (in either language) is shown in the current language; a typed name is kept as typed.
+  const isDefaultName = (v, i) => v === DEFAULT_NAMES[i] || v === DEFAULT_NAMES_EN[i];
   const MAX_NAME = 30;
   const mk = (type, amount, months = 300) => ({ type, amount, method: 'spitzer', months, rate: TRACKS[type].rate });
   const defSplit = () => ({ on: false, pct: 50, names: [...DEFAULT_NAMES] });
@@ -779,8 +823,8 @@
   // Years shown for a month count: up to 2 decimals, no trailing zeros (270 → "22.5", 250 → "20.83").
   const yearsStr = m => String(Number((m / 12).toFixed(2)));
   function termLabel(m) {
-    if (m % 12 === 0) return m === 12 ? 'שנה אחת' : `${m / 12} שנים`;
-    return `${m} חודשים (${yearsStr(m)} שנים)`;
+    if (m % 12 === 0) return m === 12 ? T('שנה אחת', '1 year') : T(`${m / 12} שנים`, `${m / 12} years`);
+    return T(`${m} חודשים (${yearsStr(m)} שנים)`, `${m} months (${yearsStr(m)} years)`);
   }
   const okRate = v => Number.isFinite(v) && v >= 0 && v <= 30;
   const okCpi = v => Number.isFinite(v) && v >= -5 && v <= 20;
@@ -790,8 +834,7 @@
   const splitActive = () => state.split.on && okPct(state.split.pct);
 
   // ---------- Paying co-borrower split ----------
-  const fmtPct = new Intl.NumberFormat('he-IL', { maximumFractionDigits: 1 });
-  const nm = i => (state.split.names[i] || '').trim() || DEFAULT_NAMES[i];
+  const nm = i => { const v = (state.split.names[i] || '').trim(); return !v || isDefaultName(v, i) ? defaultName(i) : v; };
   // Split that always adds up to the rounded total: [main borrower, paying borrower].
   // dec = 0 rounds to whole shekels, dec = 2 to agorot.
   function splitPair(v, dec = 0) {
@@ -927,7 +970,7 @@
     sel.textContent = '';
     for (const [k, v] of Object.entries(map)) {
       const o = document.createElement('option');
-      o.value = k; o.textContent = labelOf(v);
+      o.value = k; o.textContent = labelOf(v, k);
       sel.append(o);
     }
     sel.value = value;
@@ -939,15 +982,15 @@
       const node = tpl.content.firstElementChild.cloneNode(true);
       node.dataset.i = i;
       $('[data-num]', node).textContent = i + 1;
-      fillSelect($('[data-k="type"]', node), TRACKS, t.type, v => v.name);
-      fillSelect($('[data-k="method"]', node), METHODS, t.method, v => v);
+      fillSelect($('[data-k="type"]', node), TRACKS, t.type, (v, k) => trackName(k));
+      fillSelect($('[data-k="method"]', node), METHODS, t.method, (v, k) => methodName(k));
       $('[data-k="amount"]', node).value = okAmount(t.amount) ? n0(t.amount) : '';
       $('[data-k="months"]', node).value = Number.isFinite(t.months) ? t.months : '';
       $('[data-k="years"]', node).value = Number.isFinite(t.months) ? yearsStr(t.months) : '';
       $('[data-k="rate"]', node).value = Number.isFinite(t.rate) ? t.rate : '';
       const rm = $('[data-remove]', node);
       rm.disabled = state.tracks.length === 1;
-      rm.setAttribute('aria-label', `הסרת מסלול ${i + 1}`);
+      rm.setAttribute('aria-label', T(`הסרת מסלול ${i + 1}`, `Remove track ${i + 1}`));
       tracksEl.append(node);
       markTrack(node, t);
     });
@@ -962,7 +1005,7 @@
     flag('years', okMonths(t.months));
     flag('months', okMonths(t.months));
     flag('rate', okRate(t.rate));
-    $('[data-term]', node).textContent = okMonths(t.months) ? '' : 'בין 12 ל-480 חודשים';
+    $('[data-term]', node).textContent = okMonths(t.months) ? '' : T('בין 12 ל-480 חודשים', '12 to 480 months');
   }
 
   tracksEl.addEventListener('input', e => {
@@ -1031,8 +1074,7 @@
   function renderSplitInputs() {
     const sp = state.split;
     splitOnEl.checked = sp.on;
-    $('[data-s="name0"]').value = sp.names[0];
-    $('[data-s="name1"]').value = sp.names[1];
+    [0, 1].forEach(i => { $(`[data-s="name${i}"]`).value = isDefaultName(sp.names[i].trim(), i) ? defaultName(i) : sp.names[i]; });
     splitPctEl.value = Number.isFinite(sp.pct) ? sp.pct : '';
     if (okPct(sp.pct)) splitRangeEl.value = sp.pct;
     syncSplitUI();
@@ -1041,12 +1083,12 @@
   function syncSplitUI() {
     const sp = state.split;
     splitFieldsEl.hidden = !sp.on;
-    $('#split-pct-label').textContent = `החלק של ${nm(1)} בהחזר (%)`;
+    $('#split-pct-label').textContent = T(`החלק של ${nm(1)} בהחזר (%)`, `${nm(1)}'s share of the payment (%)`);
     const ok = okPct(sp.pct);
     splitPctEl.setAttribute('aria-invalid', String(!ok));
     $('#split-readout').textContent = ok
       ? `${nm(0)}: ${fmtPct.format(100 - sp.pct)}% · ${nm(1)}: ${fmtPct.format(sp.pct)}%`
-      : 'יש להזין אחוז בין 0 ל-100';
+      : T('יש להזין אחוז בין 0 ל-100', 'Enter a percentage from 0 to 100');
   }
 
   splitOnEl.addEventListener('change', () => {
@@ -1082,14 +1124,16 @@
     $('#total-loan').textContent = totalAmount ? ils(totalAmount) : '—';
     tracksEl.querySelectorAll('.track').forEach(node => {
       const t = state.tracks[+node.dataset.i];
-      $('[data-share]', node).textContent = (isValid(t) && totalAmount) ? `${Math.round(t.amount / totalAmount * 100)}% מההלוואה` : '';
+      $('[data-share]', node).textContent = (isValid(t) && totalAmount) ? T(`${Math.round(t.amount / totalAmount * 100)}% מההלוואה`, `${Math.round(t.amount / totalAmount * 100)}% of the loan`) : '';
     });
     cpiEl.closest('.field').style.opacity = usesCpi() ? '' : '.55';
 
     const cpiBad = usesCpi() && !okCpi(state.cpi);
     $('#warn').textContent = skipped.length
-      ? `${skipped.length === 1 ? 'מסלול' : 'מסלולים'} ${skipped.join(', ')} לא ${skipped.length === 1 ? 'נכלל' : 'נכללו'} בחישוב: ` +
-        (cpiBad ? 'יש להזין מדד שנתי צפוי בין ‎-5 ל-20.' : 'יש להשלים סכום, תקופה (12–480 חודשים) וריבית (0–30%).')
+      ? T(`${skipped.length === 1 ? 'מסלול' : 'מסלולים'} ${skipped.join(', ')} לא ${skipped.length === 1 ? 'נכלל' : 'נכללו'} בחישוב: `,
+        `${skipped.length === 1 ? 'Track' : 'Tracks'} ${skipped.join(', ')} ${skipped.length === 1 ? 'is' : 'are'} not included: `) +
+        (cpiBad ? T('יש להזין מדד שנתי צפוי בין ‎-5 ל-20.', 'enter an expected yearly CPI from -5 to 20.')
+          : T('יש להשלים סכום, תקופה (12–480 חודשים) וריבית (0–30%).', 'fill in the amount, the term (12–480 months) and the rate (0–30%).'))
       : '';
 
     const has = valid.length > 0;
@@ -1120,9 +1164,9 @@
     $('#split-h0').textContent = `${nm(0)} · ${fmtPct.format(100 - p)}%`;
     $('#split-h1').textContent = `${nm(1)} · ${fmtPct.format(p)}%`;
     // [label, value, show agorot?]: monthly payments to the agora, totals in whole shekels.
-    const rows = [['החזר חודשי ראשון', s.first, true], ['החזר חודשי מקסימלי', s.max, true], ['סך ריבית', s.interest, false]];
-    if (s.linkage > 0.5) rows.push(['סך הצמדה', s.linkage, false]);
-    rows.push(['סך כל ההחזרים', s.total, false]);
+    const rows = [[T('החזר חודשי ראשון', 'First monthly payment'), s.first, true], [T('החזר חודשי מקסימלי', 'Highest monthly payment'), s.max, true], [T('סך ריבית', 'Total interest'), s.interest, false]];
+    if (s.linkage > 0.5) rows.push([T('סך הצמדה', 'Total CPI linkage'), s.linkage, false]);
+    rows.push([T('סך כל ההחזרים', 'Total repaid'), s.total, false]);
     const body = $('#split-rows');
     body.textContent = '';
     for (const [label, v, agorot] of rows) {
@@ -1140,16 +1184,17 @@
   function renderTiles() {
     const { mixSum: s, totalAmount, mix } = current;
     $('#t-first').textContent = ils2(s.first);
-    $('#t-first-note').textContent = `להלוואה של ${ils(totalAmount)} ל-${termLabel(mix.length)}`;
+    $('#t-first-note').textContent = T(`להלוואה של ${ils(totalAmount)} ל-${termLabel(mix.length)}`, `For a loan of ${ils(totalAmount)} over ${termLabel(mix.length)}`);
     $('#t-max').textContent = ils2(s.max);
     $('#t-max-note').textContent = s.maxAt === 0
-      ? 'זהה להחזר הראשון'
-      : `בחודש ${s.maxAt + 1} (שנה ${Math.floor(s.maxAt / 12) + 1})`;
+      ? T('זהה להחזר הראשון', 'Same as the first payment')
+      : T(`בחודש ${s.maxAt + 1} (שנה ${Math.floor(s.maxAt / 12) + 1})`, `In month ${s.maxAt + 1} (year ${Math.floor(s.maxAt / 12) + 1})`);
     $('#t-interest').textContent = ils(s.interest);
     $('#t-linkage').textContent = ils(s.linkage);
-    $('#t-linkage-note').textContent = usesCpi() ? `לפי מדד של ${state.cpi}% בשנה` : 'אין מסלולים צמודים';
+    $('#t-linkage-note').textContent = usesCpi() ? T(`לפי מדד של ${state.cpi}% בשנה`, `At ${state.cpi}% CPI a year`) : T('אין מסלולים צמודים', 'No CPI-linked tracks');
     $('#t-total').textContent = ils(s.total);
-    $('#t-per').textContent = `${fmt2.format(s.total / totalAmount)} ₪`;
+    const per = fmt2.format(s.total / totalAmount);
+    $('#t-per').textContent = T(`${per} ₪`, `₪${per}`);
   }
 
   function td(text, cls) {
@@ -1164,11 +1209,11 @@
     body.textContent = '';
     for (const { i, t, sum } of current.valid) {
       const tr = document.createElement('tr');
-      const name = td(`${i + 1}. ${TRACKS[t.type].name}`);
+      const name = td(`${i + 1}. ${trackName(t.type)}`);
       tr.append(
         name,
         td(n0(t.amount), 'num'),
-        td(`${METHODS[t.method]}, ${termLabel(t.months)}`),
+        td(`${methodName(t.method)}, ${termLabel(t.months)}`),
         td(`${t.rate}%`, 'num'),
         td(n2(sum.first), 'num'),
         td(n2(sum.max), 'num'),
@@ -1240,8 +1285,10 @@
     const svg = svgEl('svg', { viewBox: `0 0 ${W} ${H}`, width: W, height: H, tabindex: '0', role: 'img' });
     const first = data[0], lastD = data[data.length - 1];
     svg.setAttribute('aria-label',
-      `תרשים עמודות: החזר חודשי ממוצע לפי שנה. שנה 1: ${n0(first.payment)} ש״ח, שנה ${data.length}: ${n0(lastD.payment)} ש״ח. ` +
-      'אפשר לעבור בין השנים עם החיצים. הנתונים המלאים מופיעים בלוח הסילוקין.');
+      T(`תרשים עמודות: החזר חודשי ממוצע לפי שנה. שנה 1: ${n0(first.payment)} ש״ח, שנה ${data.length}: ${n0(lastD.payment)} ש״ח. ` +
+      'אפשר לעבור בין השנים עם החיצים. הנתונים המלאים מופיעים בלוח הסילוקין.',
+      `Bar chart: average monthly payment by year. Year 1: ${n0(first.payment)} shekels, year ${data.length}: ${n0(lastD.payment)} shekels. ` +
+      'Use the arrow keys to move between years. The full data is in the amortization schedule.'));
 
     // Grid + y ticks
     const grid = svgEl('g', { class: 'grid' });
@@ -1333,7 +1380,7 @@
     tipEl.textContent = '';
     const title = document.createElement('div');
     title.className = 't';
-    title.textContent = `שנה ${i + 1} · החזר חודשי ממוצע`;
+    title.textContent = T(`שנה ${i + 1} · החזר חודשי ממוצע`, `Year ${i + 1} · average monthly payment`);
     tipEl.append(title);
     const row = (value, label, color, cls) => {
       const r = document.createElement('div');
@@ -1352,7 +1399,7 @@
       tipEl.append(r);
     };
     for (const s of cs.series) row(d[s.k], s.label, s.color);
-    row(d.payment, 'סה״כ', null, 'total');
+    row(d.payment, T('סה״כ', 'Total'), null, 'total');
     if (splitActive()) {
       const [a, b] = splitPair(d.payment);
       row(a, nm(0), null, 'sep');
@@ -1398,18 +1445,18 @@
       o.value = v; o.textContent = label;
       schedSel.append(o);
     };
-    add('all', 'כל התמהיל');
-    state.tracks.forEach((t, i) => add(String(i), `מסלול ${i + 1}: ${TRACKS[t.type].name}`));
+    add('all', T('כל התמהיל', 'Whole mix'));
+    state.tracks.forEach((t, i) => add(String(i), T(`מסלול ${i + 1}: ${trackName(t.type)}`, `Track ${i + 1}: ${trackName(t.type)}`)));
     schedSel.value = [...schedSel.options].some(o => o.value === prev) ? prev : 'all';
   }
 
   function scheduleData() {
     const sel = schedSel.value;
     let rows = current.mix;
-    let label = 'כל התמהיל';
+    let label = T('כל התמהיל', 'Whole mix');
     if (sel !== 'all') {
       const v = current.valid.find(x => String(x.i) === sel);
-      if (v) { rows = v.rows; label = `מסלול ${v.i + 1}`; }
+      if (v) { rows = v.rows; label = T(`מסלול ${v.i + 1}`, `Track ${v.i + 1}`); }
     }
     const period = document.querySelector('input[name="period"]:checked').value;
     return { rows: period === 'year' ? byYear(rows) : rows, period, label, sum: summarize(rows) };
@@ -1421,9 +1468,9 @@
     const showSplit = splitActive();
     document.querySelectorAll('.col-linkage').forEach(el => { el.hidden = !showLinkage; });
     document.querySelectorAll('.col-split').forEach(el => { el.hidden = !showSplit; });
-    $('#sched-period-col').textContent = period === 'year' ? 'שנה' : 'חודש';
-    $('#sched-h0').textContent = `חלק ${nm(0)}`;
-    $('#sched-h1').textContent = `חלק ${nm(1)}`;
+    $('#sched-period-col').textContent = period === 'year' ? T('שנה', 'Year') : T('חודש', 'Month');
+    $('#sched-h0').textContent = T(`חלק ${nm(0)}`, `${nm(0)}'s share`);
+    $('#sched-h1').textContent = T(`חלק ${nm(1)}`, `${nm(1)}'s share`);
     // Monthly view to the agora (like a bank statement); yearly sums in whole shekels.
     const monthly = period === 'month';
     const f = monthly ? n2 : n0;
@@ -1450,7 +1497,7 @@
     const foot = $('#sched-foot');
     foot.textContent = '';
     const tr = document.createElement('tr');
-    tr.append(td('סה״כ'), td(f(sum.total), 'num'));
+    tr.append(td(T('סה״כ', 'Total')), td(f(sum.total), 'num'));
     splitCells(tr, sum.total);
     tr.append(td(f(sum.principal), 'num'), td(f(sum.interest), 'num'));
     if (showLinkage) tr.append(td(f(sum.linkage), 'num'));
@@ -1474,9 +1521,9 @@
     const showSplit = splitActive();
     const pct = state.split.pct;
     const r2 = v => (Math.round(v * 100) / 100).toFixed(2);
-    const head = [period === 'year' ? 'שנה' : 'חודש', 'החזר'];
-    if (showSplit) head.push(`חלק ${nm(0)}`, `חלק ${nm(1)}`);
-    head.push('קרן', 'ריבית', 'הצמדה', 'יתרה לסילוק');
+    const head = [period === 'year' ? T('שנה', 'Year') : T('חודש', 'Month'), T('החזר', 'Payment')];
+    if (showSplit) head.push(T(`חלק ${nm(0)}`, `${nm(0)}'s share`), T(`חלק ${nm(1)}`, `${nm(1)}'s share`));
+    head.push(T('קרן', 'Principal'), T('ריבית', 'Interest'), T('הצמדה', 'CPI linkage'), T('יתרה לסילוק', 'Balance'));
     const lines = [head.map(csvCell).join(',')];
     rows.forEach((x, i) => {
       const cells = [i + 1, r2(x.payment)];
@@ -1490,7 +1537,8 @@
     const blob = new Blob(['\uFEFF' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8' });
     const a = document.createElement('a');
     a.href = URL.createObjectURL(blob);
-    a.download = `לוח-סילוקין-${label.replace(/\s+/g, '-')}-${period === 'year' ? 'שנתי' : 'חודשי'}.csv`;
+    a.download = T(`לוח-סילוקין-${label.replace(/\s+/g, '-')}-${period === 'year' ? 'שנתי' : 'חודשי'}.csv`,
+      `amortization-${label.replace(/\s+/g, '-').toLowerCase()}-${period === 'year' ? 'yearly' : 'monthly'}.csv`);
     document.body.append(a);
     a.click();
     a.remove();
@@ -1501,40 +1549,44 @@
   function summaryText() {
     const { valid, mix, mixSum: s, totalAmount } = current;
     const L = [];
-    L.push(`מחשבון משכנתא · סיכום (${new Date().toLocaleDateString('he-IL')})`);
+    L.push(T(`מחשבון משכנתא · סיכום (${new Date().toLocaleDateString('he-IL')})`, `Mortgage calculator · summary (${new Date().toLocaleDateString('en-IL')})`));
 
-    L.push('', 'תמהיל המשכנתא');
+    L.push('', T('תמהיל המשכנתא', 'Mortgage mix'));
     for (const { i, t, sum } of valid) {
-      L.push(`${i + 1}. ${TRACKS[t.type].name}: ${ils(t.amount)} · ${METHODS[t.method]} · ${termLabel(t.months)} · ריבית ${t.rate}%`);
-      L.push(`   החזר ראשון ${ils2(sum.first)} · החזר מקסימלי ${ils2(sum.max)} · סך החזר ${ils(sum.total)}`);
+      L.push(`${i + 1}. ${trackName(t.type)}: ${ils(t.amount)} · ${methodName(t.method)} · ${termLabel(t.months)} · ${T('ריבית', 'rate')} ${t.rate}%`);
+      L.push(T(`   החזר ראשון ${ils2(sum.first)} · החזר מקסימלי ${ils2(sum.max)} · סך החזר ${ils(sum.total)}`,
+        `   First payment ${ils2(sum.first)} · highest ${ils2(sum.max)} · total repaid ${ils(sum.total)}`));
     }
-    if (valid.some(v => TRACKS[v.t.type].linked)) L.push(`מדד שנתי צפוי: ${state.cpi}%`);
-    L.push(`סך ההלוואה: ${ils(totalAmount)}`);
+    if (valid.some(v => TRACKS[v.t.type].linked)) L.push(T(`מדד שנתי צפוי: ${state.cpi}%`, `Expected yearly CPI: ${state.cpi}%`));
+    L.push(T(`סך ההלוואה: ${ils(totalAmount)}`, `Total loan: ${ils(totalAmount)}`));
     const warn = $('#warn').textContent;
     if (warn) L.push(warn);
 
-    L.push('', 'סיכום');
-    L.push(`החזר חודשי ראשון: ${ils2(s.first)}`);
-    L.push(`החזר חודשי מקסימלי: ${ils2(s.max)}` +
-      (s.maxAt === 0 ? ' (זהה להחזר הראשון)' : ` (בחודש ${s.maxAt + 1}, שנה ${Math.floor(s.maxAt / 12) + 1})`));
-    L.push(`סך תשלומי ריבית: ${ils(s.interest)}`);
-    if (s.linkage > 0.5) L.push(`סך הפרשי הצמדה: ${ils(s.linkage)}`);
-    L.push(`סך כל ההחזרים: ${ils(s.total)}`);
-    L.push(`החזר לכל ₪1 שנלווה: ${fmt2.format(s.total / totalAmount)} ₪`);
+    L.push('', T('סיכום', 'Summary'));
+    L.push(T(`החזר חודשי ראשון: ${ils2(s.first)}`, `First monthly payment: ${ils2(s.first)}`));
+    L.push(T(`החזר חודשי מקסימלי: ${ils2(s.max)}`, `Highest monthly payment: ${ils2(s.max)}`) +
+      (s.maxAt === 0 ? T(' (זהה להחזר הראשון)', ' (same as the first payment)')
+        : T(` (בחודש ${s.maxAt + 1}, שנה ${Math.floor(s.maxAt / 12) + 1})`, ` (month ${s.maxAt + 1}, year ${Math.floor(s.maxAt / 12) + 1})`)));
+    L.push(T(`סך תשלומי ריבית: ${ils(s.interest)}`, `Total interest: ${ils(s.interest)}`));
+    if (s.linkage > 0.5) L.push(T(`סך הפרשי הצמדה: ${ils(s.linkage)}`, `Total CPI linkage: ${ils(s.linkage)}`));
+    L.push(T(`סך כל ההחזרים: ${ils(s.total)}`, `Total repaid: ${ils(s.total)}`));
+    L.push(T(`החזר לכל ₪1 שנלווה: ${fmt2.format(s.total / totalAmount)} ₪`, `Repaid per ₪1 borrowed: ₪${fmt2.format(s.total / totalAmount)}`));
 
     const split = splitActive();
     if (split) {
       const p = state.split.pct;
       const [f0, f1] = splitPair(s.first, 2), [m0, m1] = splitPair(s.max, 2), [t0, t1] = splitPair(s.total);
-      L.push('', 'חלוקה בין הלווים');
-      L.push(`${nm(0)} (${fmtPct.format(100 - p)}%): החזר ראשון ${ils2(f0)} · מקסימלי ${ils2(m0)} · סך החזרים ${ils(t0)}`);
-      L.push(`${nm(1)} (${fmtPct.format(p)}%): החזר ראשון ${ils2(f1)} · מקסימלי ${ils2(m1)} · סך החזרים ${ils(t1)}`);
+      L.push('', T('חלוקה בין הלווים', 'Split between the borrowers'));
+      L.push(T(`${nm(0)} (${fmtPct.format(100 - p)}%): החזר ראשון ${ils2(f0)} · מקסימלי ${ils2(m0)} · סך החזרים ${ils(t0)}`,
+        `${nm(0)} (${fmtPct.format(100 - p)}%): first payment ${ils2(f0)} · highest ${ils2(m0)} · total ${ils(t0)}`));
+      L.push(T(`${nm(1)} (${fmtPct.format(p)}%): החזר ראשון ${ils2(f1)} · מקסימלי ${ils2(m1)} · סך החזרים ${ils(t1)}`,
+        `${nm(1)} (${fmtPct.format(p)}%): first payment ${ils2(f1)} · highest ${ils2(m1)} · total ${ils(t1)}`));
     }
 
-    L.push('', 'החזר חודשי ממוצע לפי שנה');
+    L.push('', T('החזר חודשי ממוצע לפי שנה', 'Average monthly payment by year'));
     byYear(mix).forEach((y, i) => {
       const avg = y.payment / y.months;
-      let line = `שנה ${i + 1}: ${ils(avg)}`;
+      let line = T(`שנה ${i + 1}: ${ils(avg)}`, `Year ${i + 1}: ${ils(avg)}`);
       if (split) {
         const [a, b] = splitPair(avg);
         line += ` (${nm(0)} ${ils(a)} · ${nm(1)} ${ils(b)})`;
@@ -1542,7 +1594,7 @@
       L.push(line);
     });
 
-    L.push('', 'החישוב להמחשה בלבד. לא כולל ביטוחים ועמלות.');
+    L.push('', T('החישוב להמחשה בלבד. לא כולל ביטוחים ועמלות.', 'For illustration only. Insurance and fees are not included.'));
     return L.join('\n');
   }
 
@@ -1572,11 +1624,11 @@
     if (!current) return;
     const ok = await copyText(summaryText());
     copyBtn.focus();
-    const msg = ok ? 'הועתק ✓' : 'ההעתקה נכשלה';
+    const msg = ok ? T('הועתק ✓', 'Copied ✓') : T('ההעתקה נכשלה', 'Copy failed');
     copyBtn.textContent = msg;
-    $('#copy-status').textContent = ok ? 'הנתונים הועתקו ללוח' : 'ההעתקה נכשלה';
+    $('#copy-status').textContent = ok ? T('הנתונים הועתקו ללוח', 'Details copied to the clipboard') : T('ההעתקה נכשלה', 'Copy failed');
     clearTimeout(copyTimer);
-    copyTimer = setTimeout(() => { copyBtn.textContent = 'העתקת הנתונים'; $('#copy-status').textContent = ''; }, 2000);
+    copyTimer = setTimeout(() => { copyBtn.textContent = T('העתקת הנתונים', 'Copy the details'); $('#copy-status').textContent = ''; }, 2000);
   });
 
   // ---------- What-if scenarios (second tab) ----------
@@ -1585,7 +1637,7 @@
   const VARIABLE = new Set(['matz', 'malatz']);
   const RESET_MONTH = 61; // variable tracks reset every 5 years: the first new rate applies from month 61
   const LEVERS = ['prime', 'variable', 'cpi', 'prepay'];
-  const LEVER_NAMES = { prime: 'שינוי בפריים', variable: 'שינוי בנקודת היציאה', cpi: 'מדד אחר', prepay: 'פירעון מוקדם' };
+  const LEVER_NAMES = { prime: ['שינוי בפריים', 'prime change'], variable: ['שינוי בנקודת היציאה', 'reset-point change'], cpi: ['מדד אחר', 'different CPI'], prepay: ['פירעון מוקדם', 'early repayment'] };
   const wiDefaults = () => ({
     prime: { on: true, delta: 1, from: 13 },
     variable: { on: false, delta: 1 },
@@ -1621,12 +1673,12 @@
 
   const okDelta = v => Number.isFinite(v) && v >= -10 && v <= 10;
   const okMonthIn = (v, hi) => Number.isInteger(v) && v >= 1 && v <= hi;
-  const yearOf = k => `שנה ${Math.ceil(k / 12)}`;
-  const fmtRate = new Intl.NumberFormat('he-IL', { maximumFractionDigits: 2 });
+  const yearOf = k => T(`שנה ${Math.ceil(k / 12)}`, `year ${Math.ceil(k / 12)}`);
+  const yearHint = k => T(`שנה ${Math.ceil(k / 12)}`, `Year ${Math.ceil(k / 12)}`); // under an input
   // Signed number that reads correctly inside Hebrew text (the LRM keeps "+1%" from turning into "1%+").
   const signed = (v, f) => '‎' + (v > 0 ? '+' : v < 0 ? '−' : '') + f(Math.abs(v));
   // Direction as ▲/▼ plus the amount, so it never relies on color.
-  const diffText = (d, f, eps = 0.005) => Math.abs(d) < eps ? 'ללא שינוי' : `${d > 0 ? '▲' : '▼'} ${f(Math.abs(d))}`;
+  const diffText = (d, f, eps = 0.005) => Math.abs(d) < eps ? T('ללא שינוי', 'No change') : `${d > 0 ? '▲' : '▼'} ${f(Math.abs(d))}`;
 
   // Adds a prepayment's lump sum to a summary: total repaid includes it, and its linkage part counts as linkage.
   function withExtra(s, rows) {
@@ -1688,9 +1740,9 @@
 
     // Where each change kicks in: the first month it affects (for the chart markers and the "after the change" row).
     const events = [];
-    if (tracks.some(x => x.from !== null && x.t.type === 'prime')) events.push({ k: wi.prime.from, label: `פריים ${signed(wi.prime.delta, fmtRate.format)}%` });
-    if (tracks.some(x => x.from === RESET_MONTH && VARIABLE.has(x.t.type))) events.push({ k: RESET_MONTH, label: `נקודת יציאה ${signed(wi.variable.delta, fmtRate.format)}%` });
-    if (mixSum.extra > 0) events.push({ k: wi.prepay.month + 1, label: `פירעון ${n0(mixSum.extra)} ₪` });
+    if (tracks.some(x => x.from !== null && x.t.type === 'prime')) events.push({ k: wi.prime.from, label: T(`פריים ${signed(wi.prime.delta, fmtRate.format)}%`, `Prime ${signed(wi.prime.delta, fmtRate.format)}%`) });
+    if (tracks.some(x => x.from === RESET_MONTH && VARIABLE.has(x.t.type))) events.push({ k: RESET_MONTH, label: T(`נקודת יציאה ${signed(wi.variable.delta, fmtRate.format)}%`, `Reset point ${signed(wi.variable.delta, fmtRate.format)}%`) });
+    if (mixSum.extra > 0) events.push({ k: wi.prepay.month + 1, label: T(`פירעון ${n0(mixSum.extra)} ₪`, `Repayment ₪${n0(mixSum.extra)}`) });
 
     return { has, ok, act, tracks, mix, mixSum, extraAt, events, prepayTracks };
   }
@@ -1698,16 +1750,20 @@
   // ----- What-if inputs -----
   const wiLeversEl = $('#wi-levers');
   const LEVER_DESC = {
-    prime: () => 'ריבית מסלולי הפריים משתנה מהחודש שבוחרים, וההחזר מחושב מחדש על היתרה ועל התקופה שנשארה.',
-    variable: () => 'בחודש 61 (תחילת שנה 6) הריבית במסלולים המשתנים מתעדכנת ונשארת כך עד הסוף.',
-    cpi: () => `במקום המדד שבלשונית המחשבון (${fmtRate.format(state.cpi)}%). משפיע רק על מסלולים צמודים.`,
-    prepay: () => 'תשלום חד־פעמי מיד אחרי ההחזר של החודש שבוחרים. בלי עמלת פירעון.',
+    prime: () => T('ריבית מסלולי הפריים משתנה מהחודש שבוחרים, וההחזר מחושב מחדש על היתרה ועל התקופה שנשארה.',
+      'The rate on Prime tracks changes from the month you choose, and the payment is recalculated on the balance over the remaining term.'),
+    variable: () => T('בחודש 61 (תחילת שנה 6) הריבית במסלולים המשתנים מתעדכנת ונשארת כך עד הסוף.',
+      'In month 61 (the start of year 6) the rate on variable tracks resets and stays there to the end.'),
+    cpi: () => T(`במקום המדד שבלשונית המחשבון (${fmtRate.format(state.cpi)}%). משפיע רק על מסלולים צמודים.`,
+      `Instead of the CPI on the Calculator tab (${fmtRate.format(state.cpi)}%). Affects CPI-linked tracks only.`),
+    prepay: () => T('תשלום חד־פעמי מיד אחרי ההחזר של החודש שבוחרים. בלי עמלת פירעון.',
+      'A one-off payment right after the payment of the chosen month. No early-repayment fee.'),
   };
   const LEVER_NA = {
-    prime: 'אין מסלול פריים בתמהיל.',
-    variable: 'אין בתמהיל מסלול מ״צ או מל״צ שנמשך יותר מ-5 שנים.',
-    cpi: 'אין מסלול צמוד מדד בתמהיל.',
-    prepay: 'אין מסלול שאפשר לפרוע בו.',
+    prime: () => T('אין מסלול פריים בתמהיל.', 'There is no Prime track in the mix.'),
+    variable: () => T('אין בתמהיל מסלול מ״צ או מל״צ שנמשך יותר מ-5 שנים.', 'There is no Matz or Malatz track longer than 5 years in the mix.'),
+    cpi: () => T('אין מסלול צמוד מדד בתמהיל.', 'There is no CPI-linked track in the mix.'),
+    prepay: () => T('אין מסלול שאפשר לפרוע בו.', 'There is no track to repay.'),
   };
 
   function renderWiInputs() {
@@ -1726,8 +1782,8 @@
   let prepaySig = '';
   function renderPrepaySelect() {
     const sel = $('[data-w="prepay.track"]');
-    const opts = [['all', 'כל המסלולים, לפי החלק של כל מסלול בהלוואה'],
-      ...current.valid.map(v => [String(v.i), `מסלול ${v.i + 1}: ${TRACKS[v.t.type].name}`])];
+    const opts = [['all', T('כל המסלולים, לפי החלק של כל מסלול בהלוואה', "All tracks, by each track's share of the loan")],
+      ...current.valid.map(v => [String(v.i), T(`מסלול ${v.i + 1}: ${trackName(v.t.type)}`, `Track ${v.i + 1}: ${trackName(v.t.type)}`)])];
     if (!opts.some(([v]) => v === wi.prepay.track)) wi.prepay.track = 'all';
     const sig = JSON.stringify(opts);
     if (sig !== prepaySig) {
@@ -1748,7 +1804,7 @@
       const na = !s.has[k];
       node.classList.toggle('na', na);
       node.classList.toggle('on', !na && wi[k].on);
-      $('[data-desc]', node).textContent = na ? LEVER_NA[k] : LEVER_DESC[k]();
+      $('[data-desc]', node).textContent = na ? LEVER_NA[k]() : LEVER_DESC[k]();
       for (const el of node.querySelectorAll('input, select')) el.disabled = na;
     }
     const flag = (key, good) => $(`[data-w="${key}"]`).setAttribute('aria-invalid', String(!good));
@@ -1761,16 +1817,18 @@
 
     const hint = (key, text) => { $(`[data-hint="${key}"]`).textContent = text; };
     const primeEnd = Math.max(0, ...current.valid.filter(v => v.t.type === 'prime').map(v => v.t.months));
-    hint('prime.from', !okMonthIn(wi.prime.from, 480) ? 'חודש בין 1 ל-480'
-      : primeEnd && wi.prime.from > primeEnd ? 'אחרי סוף מסלול הפריים' : yearOf(wi.prime.from));
-    hint('prepay.month', !okMonthIn(wi.prepay.month, 479) ? 'חודש בין 1 ל-479'
-      : s.act('prepay') && !s.prepayTracks ? 'המסלול כבר נגמר בחודש הזה' : yearOf(wi.prepay.month));
+    hint('prime.from', !okMonthIn(wi.prime.from, 480) ? T('חודש בין 1 ל-480', 'A month from 1 to 480')
+      : primeEnd && wi.prime.from > primeEnd ? T('אחרי סוף מסלול הפריים', 'After the Prime track ends') : yearHint(wi.prime.from));
+    hint('prepay.month', !okMonthIn(wi.prepay.month, 479) ? T('חודש בין 1 ל-479', 'A month from 1 to 479')
+      : s.act('prepay') && !s.prepayTracks ? T('המסלול כבר נגמר בחודש הזה', 'The track has already ended by then') : yearHint(wi.prepay.month));
     const applied = s.mixSum.extra;
     hint('prepay.amount', s.act('prepay') && applied > 0 && applied < wi.prepay.amount - 0.5
-      ? `בפועל ${ils(applied)}: כל היתרה שנשארה` : '');
+      ? T(`בפועל ${ils(applied)}: כל היתרה שנשארה`, `Actually ${ils(applied)}: all of the remaining balance`) : '');
 
     const bad = LEVERS.filter(k => wi[k].on && s.has[k] && !s.ok[k]);
-    $('#wi-warn').textContent = bad.length ? `לא נכלל בתרחיש: ${bad.map(k => LEVER_NAMES[k]).join(', ')}. יש לתקן את השדות המסומנים.` : '';
+    const badNames = bad.map(k => T(...LEVER_NAMES[k])).join(', ');
+    $('#wi-warn').textContent = bad.length
+      ? T(`לא נכלל בתרחיש: ${badNames}. יש לתקן את השדות המסומנים.`, `Not included in the scenario: ${badNames}. Fix the marked fields.`) : '';
   }
 
   // ----- What-if results -----
@@ -1796,12 +1854,13 @@
     const el = $('#wi-base');
     el.textContent = '';
     const b = document.createElement('b');
-    b.textContent = 'התמהיל שלך: ';
-    const parts = [valid.length === 1 ? 'מסלול אחד' : `${valid.length} מסלולים`, ils(totalAmount), `החזר ראשון ${ils2(mixSum.first)}`];
-    if (valid.some(v => TRACKS[v.t.type].linked)) parts.push(`מדד ${fmtRate.format(state.cpi)}%`);
+    b.textContent = T('התמהיל שלך: ', 'Your mix: ');
+    const parts = [valid.length === 1 ? T('מסלול אחד', '1 track') : T(`${valid.length} מסלולים`, `${valid.length} tracks`), ils(totalAmount),
+      T(`החזר ראשון ${ils2(mixSum.first)}`, `first payment ${ils2(mixSum.first)}`)];
+    if (valid.some(v => TRACKS[v.t.type].linked)) parts.push(T(`מדד ${fmtRate.format(state.cpi)}%`, `CPI ${fmtRate.format(state.cpi)}%`));
     const a = document.createElement('a');
     a.href = '#calc';
-    a.textContent = 'עריכה בלשונית המחשבון';
+    a.textContent = T('עריכה בלשונית המחשבון', 'Edit on the Calculator tab');
     el.append(b, parts.join(' · ') + ' · ', a);
   }
 
@@ -1813,8 +1872,8 @@
   }
 
   function moreLess(d, f, eps) {
-    if (Math.abs(d) < eps) return 'כמו היום';
-    return `${d > 0 ? '▲' : '▼'} ${f(Math.abs(d))} ${d > 0 ? 'יותר' : 'פחות'} מהיום`;
+    if (Math.abs(d) < eps) return T('כמו היום', 'Same as today');
+    return T(`${d > 0 ? '▲' : '▼'} ${f(Math.abs(d))} ${d > 0 ? 'יותר' : 'פחות'} מהיום`, `${d > 0 ? '▲' : '▼'} ${f(Math.abs(d))} ${d > 0 ? 'more' : 'less'} than today`);
   }
 
   function renderWiCompare(s) {
@@ -1822,22 +1881,23 @@
     const bLen = current.mix.length, sLen = s.mix.length;
 
     $('#wi-max').textContent = ils2(S.max);
-    $('#wi-max-note').textContent = `${moreLess(S.max - B.max, ils2, 0.005)} (${ils2(B.max)}) · בחודש ${S.maxAt + 1}, ${yearOf(S.maxAt + 1)}`;
+    $('#wi-max-note').textContent = `${moreLess(S.max - B.max, ils2, 0.005)} (${ils2(B.max)}) · ` + T(`בחודש ${S.maxAt + 1}, ${yearOf(S.maxAt + 1)}`, `in month ${S.maxAt + 1}, ${yearOf(S.maxAt + 1)}`);
     $('#wi-total').textContent = ils(S.total);
-    $('#wi-total-note').textContent = `${moreLess(S.total - B.total, ils, 0.5)} (${ils(B.total)})` + (S.extra > 0 ? ' · כולל הפירעון המוקדם' : '');
+    $('#wi-total-note').textContent = `${moreLess(S.total - B.total, ils, 0.5)} (${ils(B.total)})` + (S.extra > 0 ? T(' · כולל הפירעון המוקדם', ' · including the early repayment') : '');
 
     const at = (mix, k) => mix[k - 1] ? mix[k - 1].payment : 0;
-    const rows = [{ label: 'החזר חודשי ראשון', a: B.first, b: S.first, f: ils2 }];
+    const rows = [{ label: T('החזר חודשי ראשון', 'First monthly payment'), a: B.first, b: S.first, f: ils2 }];
     const X = s.events.length ? Math.min(...s.events.map(e => e.k)) : 0;
-    if (X > 1) rows.push({ label: `החזר חודשי בחודש ${X} (${yearOf(X)})`, a: at(current.mix, X), b: at(s.mix, X), f: ils2 });
-    rows.push({ label: 'החזר חודשי מקסימלי', a: B.max, b: S.max, f: ils2, aNote: `חודש ${B.maxAt + 1}`, bNote: `חודש ${S.maxAt + 1}` });
-    rows.push({ label: 'תקופה', a: bLen, b: sLen, f: termLabel, df: v => `${v} חודשים`, eps: 0.5 });
-    rows.push({ label: 'סך תשלומי ריבית', a: B.interest, b: S.interest, f: ils, eps: 0.5 });
-    if (B.linkage > 0.5 || S.linkage > 0.5) rows.push({ label: 'סך הפרשי הצמדה', a: B.linkage, b: S.linkage, f: ils, eps: 0.5 });
-    if (S.extra > 0) rows.push({ label: 'פירעון מוקדם', a: 0, b: S.extra, f: ils, eps: 0.5, aText: '—' });
-    rows.push({ label: S.extra > 0 ? 'סך כל ההחזרים (כולל הפירעון)' : 'סך כל ההחזרים', a: B.total, b: S.total, f: ils, eps: 0.5 });
+    if (X > 1) rows.push({ label: T(`החזר חודשי בחודש ${X} (${yearOf(X)})`, `Monthly payment in month ${X} (${yearOf(X)})`), a: at(current.mix, X), b: at(s.mix, X), f: ils2 });
+    rows.push({ label: T('החזר חודשי מקסימלי', 'Highest monthly payment'), a: B.max, b: S.max, f: ils2,
+      aNote: T(`חודש ${B.maxAt + 1}`, `month ${B.maxAt + 1}`), bNote: T(`חודש ${S.maxAt + 1}`, `month ${S.maxAt + 1}`) });
+    rows.push({ label: T('תקופה', 'Term'), a: bLen, b: sLen, f: termLabel, df: v => T(`${v} חודשים`, `${v} months`), eps: 0.5 });
+    rows.push({ label: T('סך תשלומי ריבית', 'Total interest'), a: B.interest, b: S.interest, f: ils, eps: 0.5 });
+    if (B.linkage > 0.5 || S.linkage > 0.5) rows.push({ label: T('סך הפרשי הצמדה', 'Total CPI linkage'), a: B.linkage, b: S.linkage, f: ils, eps: 0.5 });
+    if (S.extra > 0) rows.push({ label: T('פירעון מוקדם', 'Early repayment'), a: 0, b: S.extra, f: ils, eps: 0.5, aText: '—' });
+    rows.push({ label: S.extra > 0 ? T('סך כל ההחזרים (כולל הפירעון)', 'Total repaid (including the repayment)') : T('סך כל ההחזרים', 'Total repaid'), a: B.total, b: S.total, f: ils, eps: 0.5 });
     if (splitActive()) {
-      [0, 1].forEach(i => rows.push({ label: `החזר מקסימלי: ${nm(i)}`, a: splitPair(B.max, 2)[i], b: splitPair(S.max, 2)[i], f: ils2 }));
+      [0, 1].forEach(i => rows.push({ label: T(`החזר מקסימלי: ${nm(i)}`, `Highest payment: ${nm(i)}`), a: splitPair(B.max, 2)[i], b: splitPair(S.max, 2)[i], f: ils2 }));
     }
 
     const body = $('#wi-rows');
@@ -1851,9 +1911,9 @@
       const same = Math.abs(d) < (r.eps || 0.005);
       tr.append(
         th,
-        tdl(r.aText || r.f(r.a) + (r.aNote ? ` (${r.aNote})` : ''), 'num', 'היום'),
-        tdl(r.f(r.b) + (r.bNote ? ` (${r.bNote})` : ''), 'num', 'בתרחיש'),
-        tdl(diffText(d, r.df || r.f, r.eps || 0.005), same ? 'num same' : 'num diff', 'הפרש'),
+        tdl(r.aText || r.f(r.a) + (r.aNote ? ` (${r.aNote})` : ''), 'num', T('היום', 'Today')),
+        tdl(r.f(r.b) + (r.bNote ? ` (${r.bNote})` : ''), 'num', T('בתרחיש', 'Scenario')),
+        tdl(diffText(d, r.df || r.f, r.eps || 0.005), same ? 'num same' : 'num diff', T('הפרש', 'Difference')),
       );
       body.append(tr);
     }
@@ -1864,18 +1924,18 @@
     body.textContent = '';
     for (const x of s.tracks) {
       const rate = x.from !== null
-        ? `${fmtRate.format(x.t.rate)}% ← ${fmtRate.format(x.newRate)}% מחודש ${x.from}`
+        ? T(`${fmtRate.format(x.t.rate)}% ← ${fmtRate.format(x.newRate)}% מחודש ${x.from}`, `${fmtRate.format(x.t.rate)}% → ${fmtRate.format(x.newRate)}% from month ${x.from}`)
         : `${fmtRate.format(x.t.rate)}%`;
       const d = x.sum.total - x.baseSum.total;
       const tr = document.createElement('tr');
       tr.append(
-        td(`${x.i + 1}. ${TRACKS[x.t.type].name}`),
-        tdl(rate, '', 'ריבית'),
-        tdl(n2(x.sum.first), 'num', 'החזר ראשון'),
-        tdl(n2(x.sum.max), 'num', 'החזר מקסימלי'),
-        tdl(termLabel(x.rows.length), '', 'תקופה'),
-        tdl(n0(x.sum.total), 'num', 'סך החזר'),
-        tdl(diffText(d, n0, 0.5), Math.abs(d) < 0.5 ? 'num same' : 'num diff', 'הפרש'),
+        td(`${x.i + 1}. ${trackName(x.t.type)}`),
+        tdl(rate, '', T('ריבית', 'Rate')),
+        tdl(n2(x.sum.first), 'num', T('החזר ראשון', 'First payment')),
+        tdl(n2(x.sum.max), 'num', T('החזר מקסימלי', 'Highest payment')),
+        tdl(termLabel(x.rows.length), '', T('תקופה', 'Term')),
+        tdl(n0(x.sum.total), 'num', T('סך החזר', 'Total repaid')),
+        tdl(diffText(d, n0, 0.5), Math.abs(d) < 0.5 ? 'num same' : 'num diff', T('הפרש', 'Difference')),
       );
       body.append(tr);
     }
@@ -1896,8 +1956,10 @@
 
     const isBal = wi.view === 'balance';
     $('#wi-chart-sub').textContent = isBal
-      ? 'היתרה לסילוק בסוף כל חודש, כל המסלולים יחד (₪). הציר האופקי: שנים.'
-      : 'ההחזר החודשי, כל המסלולים יחד (₪), בלי הפירעון המוקדם עצמו. הציר האופקי: שנים.';
+      ? T('היתרה לסילוק בסוף כל חודש, כל המסלולים יחד (₪). הציר האופקי: שנים.',
+        'Remaining balance at the end of each month, all tracks together (₪). Horizontal axis: years.')
+      : T('ההחזר החודשי, כל המסלולים יחד (₪), בלי הפירעון המוקדם עצמו. הציר האופקי: שנים.',
+        'Monthly payment, all tracks together (₪), not counting the early repayment itself. Horizontal axis: years.');
     const pick = x => isBal ? x.balance : x.payment;
     const A = current.mix.map(pick);  // current mix
     const S = s.mix.map(pick);        // scenario
@@ -1907,7 +1969,7 @@
     // Legend
     const legend = $('#wi-legend');
     legend.textContent = '';
-    for (const [label, color, dash] of [['התרחיש', 'var(--s1)', false], ['המצב הנוכחי', 'var(--wi-base)', true]]) {
+    for (const [label, color, dash] of [[T('התרחיש', 'Scenario'), 'var(--s1)', false], [T('המצב הנוכחי', 'Today'), 'var(--wi-base)', true]]) {
       const li = document.createElement('li');
       const sw = document.createElement('i');
       sw.className = 'ln' + (dash ? ' dash' : '');
@@ -1949,9 +2011,12 @@
 
     const svg = svgEl('svg', { viewBox: `0 0 ${W} ${H}`, width: W, height: H, tabindex: '0', role: 'img' });
     svg.setAttribute('aria-label',
-      `גרף קווי: ${isBal ? 'יתרה לסילוק' : 'החזר חודשי'} לפי חודש, התרחיש מול המצב הנוכחי. ` +
+      T(`גרף קווי: ${isBal ? 'יתרה לסילוק' : 'החזר חודשי'} לפי חודש, התרחיש מול המצב הנוכחי. ` +
       `מקסימום בתרחיש ${money(Math.max(...S))}, היום ${money(Math.max(...A))}. ` +
-      'אפשר לעבור בין החודשים עם החיצים. הנתונים המלאים מופיעים בטבלת ההשוואה.');
+      'אפשר לעבור בין החודשים עם החיצים. הנתונים המלאים מופיעים בטבלת ההשוואה.',
+      `Line chart: ${isBal ? 'balance' : 'monthly payment'} by month, scenario vs. today. ` +
+      `Scenario maximum ${money(Math.max(...S))}, today ${money(Math.max(...A))}. ` +
+      'Use the arrow keys to move between months. The full data is in the comparison table.'));
 
     const grid = svgEl('g', { class: 'grid' });
     for (const v of ticks) if (v > yMin) grid.append(svgEl('line', { x1: m.l, x2: W - m.r, y1: y(v), y2: y(v) }));
@@ -2002,8 +2067,8 @@
       svg.append(tx);
     };
     const hi = Math.min(y(S[at]), y(A[at])), lo = Math.max(y(S[at]), y(A[at]));
-    lab(sHigher ? 'התרחיש' : 'המצב הנוכחי', Math.max(m.t + 10, hi - 8));
-    lab(sHigher ? 'המצב הנוכחי' : 'התרחיש', Math.min(m.t + ph - 6, lo + 18));
+    lab(sHigher ? T('התרחיש', 'Scenario') : T('המצב הנוכחי', 'Today'), Math.max(m.t + 10, hi - 8));
+    lab(sHigher ? T('המצב הנוכחי', 'Today') : T('התרחיש', 'Scenario'), Math.min(m.t + ph - 6, lo + 18));
 
     // Hover layer: crosshair + a dot on each line
     const cross = svgEl('line', { class: 'cross', y1: m.t, y2: m.t + ph, x1: 0, x2: 0, visibility: 'hidden' });
@@ -2059,7 +2124,7 @@
     wiTipEl.textContent = '';
     const title = document.createElement('div');
     title.className = 't';
-    title.textContent = `חודש ${k} · ${yearOf(k)}`;
+    title.textContent = T(`חודש ${k} · ${yearOf(k)}`, `Month ${k} · ${yearOf(k)}`);
     wiTipEl.append(title);
     const row = (value, label, key, cls) => {
       const r = document.createElement('div');
@@ -2077,12 +2142,12 @@
       r.append(b, sp);
       wiTipEl.append(r);
     };
-    const ended = 'ההלוואה נגמרה';
-    row(s === undefined ? ended : cs.money(s), 'התרחיש', 'var(--s1)');
-    row(a === undefined ? ended : cs.money(a), 'המצב הנוכחי', 'repeating-linear-gradient(90deg, var(--wi-base) 0 3px, transparent 3px 5px)');
-    row(diffText((s || 0) - (a || 0), cs.money), 'הפרש', null, 'total');
+    const ended = T('ההלוואה נגמרה', 'Loan ended');
+    row(s === undefined ? ended : cs.money(s), T('התרחיש', 'Scenario'), 'var(--s1)');
+    row(a === undefined ? ended : cs.money(a), T('המצב הנוכחי', 'Today'), 'repeating-linear-gradient(90deg, var(--wi-base) 0 3px, transparent 3px 5px)');
+    row(diffText((s || 0) - (a || 0), cs.money), T('הפרש', 'Difference'), null, 'total');
     const extra = cs.extraAt.get(k);
-    if (extra) row(ils(extra), 'פירעון מוקדם', null, 'sep');
+    if (extra) row(ils(extra), T('פירעון מוקדם', 'Early repayment'), null, 'sep');
 
     wiTipEl.classList.add('show');
     const tw = wiTipEl.offsetWidth, th = wiTipEl.offsetHeight;
@@ -2189,6 +2254,168 @@
   window.addEventListener('popstate', () => showTab(tabFromHash()));
   window.addEventListener('hashchange', () => { showTab(tabFromHash()); scrollToTabs(); });
 
+  // ---------- Language switch ----------
+  // Static text: Hebrew is read from the page itself; English comes from EN (same keys).
+  const EN = {
+      "title": "Mortgage calculator",
+      "totalLoan": "Total loan:",
+      "trackWord": "Track",
+      "colPrincipal": "Principal",
+      "colInterest": "Interest",
+      "tabsLabel": "Calculator pages",
+      "viewLabel": "View",
+      "chartViewLabel": "What to show in the chart",
+      "yearly": "Yearly",
+      "monthly": "Monthly",
+      "shorten": "Shorten term",
+      "reduce": "Lower payment",
+      "viewPayment": "Monthly payment",
+      "viewBalance": "Balance",
+      "intro": "Build a mix of one or more tracks and get the monthly payment, the total interest and CPI linkage, and a full amortization schedule.",
+      "tabCalc": "Calculator",
+      "tabWhatif": "What if? Scenarios",
+      "mixTitle": "Mortgage mix",
+      "mixSub": "Combine up to 6 tracks, each with its own amount, term and rate.",
+      "cpiLabel": "Expected yearly CPI (%)",
+      "cpiHint": "Applies to CPI-linked tracks only",
+      "addTrack": "+ Add track",
+      "splitTitle": "Payment split",
+      "splitSub": "Share the monthly payment with another borrower, by percentage.",
+      "splitSwitch": "Paying co-borrower",
+      "name0Label": "Main borrower's name",
+      "name1Label": "Paying borrower's name",
+      "sumTitle": "Mix summary",
+      "copyBtn": "Copy the details",
+      "tFirst": "First monthly payment",
+      "tMax": "Highest monthly payment",
+      "tInterest": "Total interest",
+      "tLinkage": "Total CPI linkage",
+      "tTotal": "Total repaid",
+      "tPer": "Repaid per ₪1 borrowed",
+      "splitResTitle": "Split between the borrowers",
+      "rowHead": "Item",
+      "byTrackTitle": "Breakdown by track",
+      "colTrack": "Track",
+      "colAmount": "Amount",
+      "colMethodTerm": "Method and term",
+      "colRate": "Rate",
+      "colFirst": "First payment",
+      "colMax": "Highest payment",
+      "colTotalInterest": "Total interest",
+      "colTotalLinkage": "Total linkage",
+      "colTotal": "Total repaid",
+      "emptyMsg": "Enter an amount, term and rate in at least one track to see the results.",
+      "chartTitle": "Monthly payment over time",
+      "chartSub": "Average monthly payment each year, all tracks together (₪)",
+      "schedTitle": "Amortization schedule",
+      "schedSub": "Each payment splits into principal, interest and CPI linkage. The balance is shown after the payment.",
+      "showFor": "Show for",
+      "csvBtn": "Download CSV",
+      "colPayment": "Payment",
+      "colLinkage": "CPI linkage",
+      "colBalance": "Balance",
+      "expTitle": "Terms in brief",
+      "dtSpitzer": "Spitzer schedule",
+      "ddSpitzer": "The monthly payment stays the same for the whole term (before CPI linkage). In the first years most of it goes to interest, and over time the principal part grows.",
+      "dtEqual": "Equal principal",
+      "ddEqual": "Each month you repay an equal part of the principal plus the interest on the balance. The first payment is higher and goes down over time, and the total interest is lower than with Spitzer.",
+      "dtBullet": "Bullet",
+      "ddBullet": "During the term you pay interest only, and the whole principal is repaid in one payment at the end.",
+      "dtLinked": "CPI-linked track",
+      "ddLinked": "The loan balance is updated every month by the consumer price index, and so is the payment. The calculator assumes the fixed yearly inflation you entered.",
+      "dtRounding": "Rounding like the bank",
+      "ddRounding": "The monthly rate is the yearly rate divided by 12. The monthly payment is rounded up to the agora and each month's interest is rounded to the agora, so the schedule matches bank statements to the agora. The last payment clears the balance, so it is slightly lower.",
+      "dtVariable": "Variable-rate tracks",
+      "ddVariable": "On Prime and on the tracks that change every 5 years, the rate can go up or down. The calculator assumes the rate you entered won't change, so it's worth also checking a rate-rise scenario on the <a href=\"#whatif\">What if?</a> tab.",
+      "disclaimer": "The calculation is for illustration only and isn't advice. It doesn't include life and property insurance, fees or early-repayment fees. The default rates are examples, not a bank's offer.",
+      "privacy": "Privacy: what you enter is saved only in your browser and is never sent anywhere. The site counts views anonymously (GoatCounter, no cookies).",
+      "wiTitle": "What if?",
+      "wiSub": "See how a change in the rate or the CPI, or an early repayment, would affect the mortgage. The mix on the Calculator tab doesn't change.",
+      "wiReset": "Reset scenario",
+      "wiEmpty": "To try scenarios, first enter a mix on the <a href=\"#calc\">Calculator</a> tab.",
+      "lvPrime": "Prime rate change",
+      "lvDelta": "Change (percentage points)",
+      "lvFrom": "From month",
+      "lvVariable": "Change at the reset point (Matz / Malatz)",
+      "lvCpi": "Different CPI",
+      "lvCpiValue": "Yearly CPI in the scenario (%)",
+      "lvPrepay": "Early repayment",
+      "amountLabel": "Amount (₪)",
+      "lvMonth": "In month",
+      "lvTrack": "From which track",
+      "lvMode": "After the repayment",
+      "cmpTitle": "Scenario vs. today",
+      "wiMaxLabel": "Highest monthly payment in the scenario",
+      "wiTotalLabel": "Total repaid in the scenario",
+      "cmpSub": "Comparison",
+      "colToday": "Today",
+      "colScenario": "Scenario",
+      "colDiff": "Difference",
+      "byTrackSub": "By track",
+      "colTerm": "Term",
+      "colDiffTotal": "Difference in total",
+      "wiChartTitle": "Over the term",
+      "wiDisclaimer": "The scenario is for illustration only. It doesn't include early-repayment fees, insurance, or rate changes beyond what you set here.",
+      "removeBtn": "✕ Remove",
+      "fType": "Track type",
+      "fMethod": "Repayment method",
+      "fYears": "Term (years)",
+      "fMonths": "Term (months)",
+      "fRate": "Yearly rate (%)"
+  };
+  const i18nEls = [];
+  function collectI18n(root) {
+    for (const el of root.querySelectorAll('[data-i18n]')) {
+      const html = el.hasAttribute('data-i18n-html');
+      i18nEls.push({ el, key: el.dataset.i18n, kind: html ? 'html' : 'text', he: html ? el.innerHTML : el.textContent });
+    }
+    for (const el of root.querySelectorAll('[data-i18n-aria]')) {
+      i18nEls.push({ el, key: el.dataset.i18nAria, kind: 'aria', he: el.getAttribute('aria-label') });
+    }
+  }
+  collectI18n(document);
+  collectI18n(tpl.content); // the track template, so new tracks come out in the current language
+  const metaDesc = $('meta[name="description"]');
+  const HE_TITLE = document.title, HE_DESC = metaDesc.getAttribute('content');
+  const EN_DESC = 'A simple mortgage calculator: monthly payment, total interest and CPI linkage, and an amortization schedule for each track and the whole mix.';
+  const langBtn = $('#lang-btn');
+
+  function applyLang() {
+    const root = document.documentElement;
+    root.lang = lang;
+    root.dir = T('rtl', 'ltr');
+    document.title = T(HE_TITLE, 'Mortgage calculator');
+    metaDesc.setAttribute('content', T(HE_DESC, EN_DESC));
+    setFormats();
+    for (const { el, key, kind, he } of i18nEls) {
+      const v = lang === 'en' ? EN[key] : he;
+      if (kind === 'html') el.innerHTML = v; // our own markup only, never user input
+      else if (kind === 'aria') el.setAttribute('aria-label', v);
+      else el.textContent = v;
+    }
+    // The button offers the other language, written in that language.
+    langBtn.textContent = T('English', 'עברית');
+    langBtn.lang = T('en', 'he');
+    langBtn.setAttribute('aria-label', T('Switch to English', 'החלפה לעברית'));
+  }
+
+  langBtn.addEventListener('click', () => {
+    lang = lang === 'en' ? 'he' : 'en';
+    try { localStorage.setItem(LANG_STORE, lang); } catch { /* private mode */ }
+    // Keep the address in step, so a shared link opens in the same language (the #tab is kept).
+    try {
+      const u = new URL(location.href);
+      if (lang === 'en') u.searchParams.set('lang', 'en'); else u.searchParams.delete('lang');
+      history.replaceState(history.state, '', u);
+    } catch { /* file:// or old browser: the saved choice is enough */ }
+    applyLang();
+    renderTracks();
+    renderSplitInputs();
+    renderWiInputs();
+    update();
+    langBtn.focus();
+  });
+
   // ---------- View counter (GoatCounter) ----------
   // Sends one anonymous "page viewed" request: page path, title, referrer and screen size.
   // No third-party script is loaded, no cookies are set, and nothing typed into the calculator is sent.
@@ -2209,6 +2436,7 @@
   }
 
   // ---------- Init ----------
+  applyLang();
   renderTracks();
   renderSplitInputs();
   renderWiInputs();
