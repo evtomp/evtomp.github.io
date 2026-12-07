@@ -1,0 +1,7 @@
+# Every crawler, including AI assistants, may read the whole site.
+User-agent: *
+Allow: /
+
+# Google's AI products (Gemini) are allowed too: this site does not opt out of Google-Extended.
+User-agent: Google-Extended
+Allow: /
