@@ -262,7 +262,8 @@
 
   /* What-if tab */
   .wi-base { margin: 0 0 14px; font-size: .9375rem; }
-  .wi-base a, .explain a { color: var(--accent); }
+  .wi-base a, .explain a, .links a { color: var(--accent); }
+  .links ul { margin: 0; padding-inline-start: 1.2em; display: grid; gap: 8px; }
   .levers { display: grid; gap: 12px; grid-template-columns: 1fr 1fr; }
   .lever { border: 1px solid var(--border); border-radius: 12px; padding: 14px 16px; transition: border-color .15s; }
   .lever.on { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
@@ -698,6 +699,15 @@
       <p class="disclaimer" data-i18n="wiDisclaimer">התרחיש להמחשה בלבד. הוא לא כולל עמלת פירעון מוקדם, ביטוחים או שינויים נוספים בריבית מעבר למה שהוגדר כאן.</p>
     </section>
   </div><!-- /#tab-whatif -->
+
+  <!-- Links (outside the tab panels, so it shows on both tabs) -->
+  <section class="card links no-print" aria-labelledby="links-title">
+    <div class="card-head"><h2 id="links-title" data-i18n="linksTitle">קישורים שימושיים</h2></div>
+    <ul>
+      <li><a href="https://mashcantaman.co.il/" target="_blank" rel="noopener" hreflang="he" data-i18n="lnkMashcantaman">משכנתאמן</a><span data-i18n="lnkMashcantamanDesc">: מידע על משכנתאות, תמהילים וריביות</span></li>
+      <li><a href="https://www.supermarker.themarker.com/Calculators/Mortgage/MartgageCalculator.aspx" target="_blank" rel="noopener" hreflang="he" data-i18n="lnkSupermarker">מחשבון המשכנתא של סופרמרקר (TheMarker)</a><span data-i18n="lnkSupermarkerDesc">: החזר ותמהיל לפי הריביות הממוצעות של בנק ישראל</span></li>
+    </ul>
+  </section>
 </div>
 
 <template id="track-tpl">
@@ -2376,7 +2386,12 @@
       "fMethod": "Repayment method",
       "fYears": "Term (years)",
       "fMonths": "Term (months)",
-      "fRate": "Yearly rate (%)"
+      "fRate": "Yearly rate (%)",
+      "linksTitle": "Useful links",
+      "lnkMashcantaman": "Mashkantaman",
+      "lnkMashcantamanDesc": ": mortgage information, mixes and rates (in Hebrew)",
+      "lnkSupermarker": "Supermarker (TheMarker) mortgage calculator",
+      "lnkSupermarkerDesc": ": payment and mix at Bank of Israel average rates (in Hebrew)"
   };
   const i18nEls = [];
   function collectI18n(root) {
