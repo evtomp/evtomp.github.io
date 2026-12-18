@@ -5,3 +5,6 @@ Allow: /
 # Google's AI products (Gemini) are allowed too: this site does not opt out of Google-Extended.
 User-agent: Google-Extended
 Allow: /
+
+# The two language versions of the page.
+Sitemap: https://www.utnet.info/sitemap.xml

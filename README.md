@@ -51,6 +51,14 @@ The site is one static `index.html` with inline CSS and JavaScript, so there's n
 - Inputs are saved only in the visitor's browser (`localStorage`) and are never sent anywhere. A share link carries them after `#`, which browsers don't send to the server either.
 - Anonymous view counter ([GoatCounter](https://www.goatcounter.com), site code `utn`): one request per page view with the page path, title, referrer and screen size. No third-party script, no cookies, and only on the live site
 
+## Search engines
+
+- One address per language: `https://www.utnet.info/` (Hebrew, the default) and `https://www.utnet.info/?lang=en` (English). The `<head>` lists both as alternates (`hreflang`), and so does `sitemap.xml`, which `robots.txt` points to.
+- The canonical link is added by the script, because one file serves both languages: it names the address of the language shown, without other parameters (such as campaign tags).
+- The language switch in the header is a real link (`?lang=en` / `?lang=he`), so search engines can follow it. A plain click still switches in place, keeping the inputs and the open tab; Ctrl/⌘-click opens the other language in a new tab.
+- A short text on the Calculator tab, "מהו מחשבון משכנתא?", says what a mortgage calculator is, how to use it and that the results can be downloaded as a PDF. It's for readers and search engines, so it isn't printed.
+- Each tab has its own browser title. Search engines ignore the `#tab` part of the address, so they index the Calculator's title and description, which are in the HTML itself.
+
 ## How the numbers are calculated
 
 The schedule follows the rounding Israeli banks use:

@@ -3,8 +3,13 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>מחשבון משכנתא</title>
-<meta name="description" content="מחשבון משכנתא פשוט: החזר חודשי, סך ריבית והצמדה ולוח סילוקין לכל מסלול ולכל התמהיל.">
+<title>מחשבון משכנתא – החזר חודשי, תמהיל ולוח סילוקין</title>
+<meta name="description" content="מחשבון משכנתא חינמי לפי מסלולים: החזר חודשי, ריבית והצמדה, לוח סילוקין, תרחישי ריבית, מדד ופירעון מוקדם, והשוואה בין שתי הצעות של בנקים. בלי הרשמה.">
+<!-- The Hebrew and English versions of the page, for search engines. The canonical link is added by the script
+     (setCanonical), because this one file serves both languages. -->
+<link rel="alternate" hreflang="he" href="https://www.utnet.info/">
+<link rel="alternate" hreflang="en" href="https://www.utnet.info/?lang=en">
+<link rel="alternate" hreflang="x-default" href="https://www.utnet.info/">
 <meta name="color-scheme" content="light dark">
 <style>
   :root {
@@ -64,6 +69,7 @@
   header p { margin: 0; color: var(--text-2); max-width: 60ch; }
   .head-row { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
   .lang-btn {
+    display: inline-flex; align-items: center; text-decoration: none;
     flex: none; margin-top: 2px; height: 36px; padding: 0 16px; border-radius: 999px; cursor: pointer;
     border: 1px solid var(--field-border); background: var(--surface); color: var(--text);
     font-size: .9375rem; font-weight: 600;
@@ -241,6 +247,9 @@
   .explain dl { margin: 0; display: grid; gap: 14px; }
   .explain dt { font-weight: 600; }
   .explain dd { margin: 2px 0 0; color: var(--text-2); max-width: 75ch; }
+  .about p { margin: 0; color: var(--text-2); max-width: 75ch; }
+  .about p + p { margin-top: 10px; }
+  .about b { color: var(--text); font-weight: 600; }
   .disclaimer { font-size: .8125rem; color: var(--text-2); margin-top: 18px; }
 
   /* Tabs */
@@ -415,7 +424,7 @@
   <header>
     <div class="head-row">
       <h1 data-i18n="title">מחשבון משכנתא</h1>
-      <button type="button" class="lang-btn" id="lang-btn" lang="en">English</button>
+      <a class="lang-btn" id="lang-btn" href="?lang=en" hreflang="en" lang="en">English</a>
     </div>
     <p class="print-only" id="print-head"></p>
     <p class="intro" data-i18n="intro">בנו תמהיל של מסלול אחד או יותר וקבלו את ההחזר החודשי, סך הריבית והצמדה למדד ולוח סילוקין מלא.</p>
@@ -623,6 +632,14 @@
         <tfoot id="sched-foot"></tfoot>
       </table>
     </div>
+  </section>
+
+  <!-- What a mortgage calculator is (for readers and search engines; not printed) -->
+  <section class="card about no-print" aria-labelledby="about-title">
+    <div class="card-head"><h2 id="about-title" data-i18n="aboutTitle">מהו מחשבון משכנתא?</h2></div>
+    <p data-i18n="aboutP1">מחשבון משכנתא, המכונה גם סימולטור משכנתא, הוא כלי חיוני להערכת התקציב שעומד לרשותכם לפני רכישת דירה. בעזרתו תוכלו לבצע חישוב משכנתא לפי גובה ההלוואה ולקבל תמונה ברורה של ההתחייבות הכספית שלכם.</p>
+    <p data-i18n="aboutP2" data-i18n-html><b>איך זה עובד?</b> מזינים את סכום ההלוואה המבוקש, את שיעור הריבית ואת תקופת ההלוואה, והמחשבון מציג את ההחזר החודשי הצפוי.</p>
+    <p data-i18n="aboutP3" data-i18n-html><b>אפשר לשמור את התוצאות?</b> כן. הכפתור "הורדת PDF" יוצר קובץ PDF מסודר של הלשונית הפתוחה, עם הטבלאות והגרפים שבה, למשל לוח הסילוקין השנתי או החודשי. את הקובץ אפשר לשמור, להדפיס או לשלוח לבנק וליועץ המשכנתאות. הוא נוצר בדפדפן שלכם, והנתונים לא נשלחים לשום מקום.</p>
   </section>
 
   <!-- Explainer -->
@@ -2915,6 +2932,7 @@
     }
     if (name === 'whatif') renderWhatIf();
     if (name === 'compare') renderCompare();
+    setTitle();
   }
   function scrollToTabs() {
     const head = $('header');
@@ -3162,6 +3180,10 @@
       "colLinkage": "CPI linkage",
       "colBalance": "Balance",
       "expTitle": "Terms in brief",
+      "aboutTitle": "What is a mortgage calculator?",
+      "aboutP1": "A mortgage calculator, also called a mortgage simulator, is an essential tool for estimating the budget available to you before buying a home. With it, you can calculate a mortgage by the loan amount and get a clear picture of your financial commitment.",
+      "aboutP2": "<b>How does it work?</b> Enter the loan amount you need, the interest rate and the loan term, and the calculator shows the expected monthly payment.",
+      "aboutP3": "<b>Can you save the results?</b> Yes. The “Download PDF” button makes a neat PDF of the open tab, with its tables and charts, such as the yearly or monthly amortization schedule. You can keep it, print it or send it to the bank or a mortgage advisor. It's made in your browser, and your numbers aren't sent anywhere.",
       "dtSpitzer": "Spitzer schedule",
       "ddSpitzer": "The monthly payment stays the same for the whole term (before CPI linkage). In the first years most of it goes to interest, and over time the principal part grows.",
       "dtEqual": "Equal principal",
@@ -3244,16 +3266,36 @@
   collectI18n(document);
   collectI18n(tpl.content); // the track template, so new tracks come out in the current language
   const metaDesc = $('meta[name="description"]');
-  const HE_TITLE = document.title, HE_DESC = metaDesc.getAttribute('content');
-  const EN_DESC = 'A simple mortgage calculator: monthly payment, total interest and CPI linkage, and an amortization schedule for each track and the whole mix.';
+  const HE_DESC = metaDesc.getAttribute('content');
+  const EN_DESC = 'Free Israeli mortgage calculator: payment, interest and CPI linkage by track, amortization schedule, what-if scenarios and a comparison of two bank offers.';
   const langBtn = $('#lang-btn');
+  // Browser titles, one per tab: the tab's subject first (what a narrow browser tab shows), then the site.
+  // Search engines ignore the "#tab" part of the address, so they index the Calculator's title (also in <title>).
+  const PAGE_TITLES = {
+    calc: [document.title, 'Israeli mortgage calculator – monthly payment, mix and schedule'],
+    whatif: ['מה אם? ריבית, מדד ופירעון מוקדם – מחשבון משכנתא', 'What if? Rates, CPI and early repayment – Israeli mortgage calculator'],
+    compare: ['השוואת הצעות משכנתא – מחשבון משכנתא', 'Compare mortgage offers – Israeli mortgage calculator'],
+  };
+  function setTitle() { document.title = T(...PAGE_TITLES[tabFromHash()]); }
+  // One address per language for search engines (the <head> lists both as alternates): the one of the language
+  // shown, without other parameters. The only canonical link on the page, so it can be set here.
+  function setCanonical() {
+    let link = $('link[rel="canonical"]');
+    if (!link) {
+      link = document.createElement('link');
+      link.rel = 'canonical';
+      document.head.append(link);
+    }
+    link.href = SITE_URL + T('', '?lang=en');
+  }
 
   function applyLang() {
     const root = document.documentElement;
     root.lang = lang;
     root.dir = T('rtl', 'ltr');
-    document.title = T(HE_TITLE, 'Mortgage calculator');
+    setTitle();
     metaDesc.setAttribute('content', T(HE_DESC, EN_DESC));
+    setCanonical();
     setFormats();
     for (const { el, key, kind, he } of i18nEls) {
       const v = lang === 'en' ? EN[key] : he;
@@ -3262,13 +3304,18 @@
       else if (kind === 'title') el.setAttribute('title', v);
       else el.textContent = v;
     }
-    // The button offers the other language, written in that language.
+    // The link offers the other language, written in that language.
     langBtn.textContent = T('English', 'עברית');
     langBtn.lang = T('en', 'he');
+    langBtn.setAttribute('hreflang', T('en', 'he'));
+    langBtn.setAttribute('href', T('?lang=en', '?lang=he'));
     langBtn.setAttribute('aria-label', T('Switch to English', 'החלפה לעברית'));
   }
 
-  langBtn.addEventListener('click', () => {
+  langBtn.addEventListener('click', e => {
+    // Ctrl/⌘/Shift-click opens the other language in a new tab or window; a plain click switches in place.
+    if (e.button !== 0 || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
+    e.preventDefault();
     lang = lang === 'en' ? 'he' : 'en';
     try { localStorage.setItem(LANG_STORE, lang); } catch { /* private mode */ }
     // Keep the address in step, so a shared link opens in the same language (the #tab is kept).
@@ -3296,7 +3343,7 @@
     try {
       const q = new URLSearchParams({
         p: location.pathname,
-        t: document.title,
+        t: T(...PAGE_TITLES.calc),
         r: document.referrer,
         s: [screen.width, screen.height, window.devicePixelRatio || 1].join(','),
         rnd: Math.random().toString(36).slice(2),

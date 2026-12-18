@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- The page in Hebrew (the default) and in English; each lists the other as its alternate. -->
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">
+  <url>
+    <loc>https://www.utnet.info/</loc>
+    <xhtml:link rel="alternate" hreflang="he" href="https://www.utnet.info/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://www.utnet.info/?lang=en"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://www.utnet.info/"/>
+  </url>
+  <url>
+    <loc>https://www.utnet.info/?lang=en</loc>
+    <xhtml:link rel="alternate" hreflang="he" href="https://www.utnet.info/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://www.utnet.info/?lang=en"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://www.utnet.info/"/>
+  </url>
+</urlset>
