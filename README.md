@@ -38,12 +38,17 @@ The site is one static `index.html` with inline CSS and JavaScript, so there's n
   - The font is Noto Sans Hebrew Regular, cut down to Hebrew, Latin and the symbols the site uses (about 19 KB, SIL Open Font License, see `fonts/OFL.txt`). Bold text is drawn thicker. ▲ ▼ ← → are drawn as shapes.
   - Pages break between rows, cards and lines, never through them. A table that continues gets its header again, and every page has its number.
   - A PDF takes about a tenth of a second. The module and the font are fetched on the first download only.
+- "שיתוף קישור" (Share link) button on every tab: makes a link with everything entered on the three tabs (the mix, the "מה אם?" scenario and the two offers) that opens on the same tab, e.g. to send to a partner or an advisor.
+  - On a phone it opens the system's share sheet (WhatsApp, mail…); on a computer it copies the link.
+  - The inputs are inside the link, after `#s=`: a part of the address that browsers never send to the server. Anyone who has the link can see them.
+  - Opening a link loads its inputs in place of the ones saved in that browser, through the same checks as saved inputs. A notice says so, and if saved inputs were replaced, a button brings them back. The address then goes back to the plain one, so a reload doesn't load the link again.
+  - Whatever is still at its default (an untouched scenario, offers at the Calculator's rates) is left out of the link: about 200 characters for a simple mix, about 470 with everything filled in.
 - English version: the English / עברית button in the header switches the whole page, including direction, number format, the copied text and the CSV, without losing the inputs or the open tab.
   - Hebrew is the default; the choice is remembered in the browser.
   - `?lang=en` or `?lang=he` in the address opens the page in that language.
   - Track names keep the Hebrew term, e.g. "Fixed, unlinked (Kalatz)".
   - The Hebrew text lives in the HTML; the English is in the `EN` dictionary and in `T(hebrew, english)` calls in the script.
-- Inputs are saved only in the visitor's browser (`localStorage`) and are never sent anywhere
+- Inputs are saved only in the visitor's browser (`localStorage`) and are never sent anywhere. A share link carries them after `#`, which browsers don't send to the server either.
 - Anonymous view counter ([GoatCounter](https://www.goatcounter.com), site code `utn`): one request per page view with the page path, title, referrer and screen size. No third-party script, no cookies, and only on the live site
 
 ## How the numbers are calculated

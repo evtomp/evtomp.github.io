@@ -308,6 +308,9 @@
   .chart .line.of-b { stroke: var(--s2); stroke-dasharray: 6 4; }
 
   .empty { color: var(--text-2); padding: 12px 0; }
+  .notice { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px;
+    background: var(--accent-soft); border-color: transparent; }
+  .notice p { margin: 0; flex: 1 1 32ch; }
   .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 
   /* Track fields: the 6-column row needs the full page width (1080px) for the long track names; below it, fewer columns. */
@@ -418,6 +421,16 @@
     <p class="intro" data-i18n="intro">בנו תמהיל של מסלול אחד או יותר וקבלו את ההחזר החודשי, סך הריבית והצמדה למדד ולוח סילוקין מלא.</p>
   </header>
 
+  <!-- Shown after opening a shared link -->
+  <div class="card notice no-print" id="shared-note" hidden>
+    <p id="shared-text" role="status"></p>
+    <div class="head-btns">
+      <button type="button" class="btn" id="shared-undo" hidden data-i18n="sharedUndo">החזרת הנתונים הקודמים</button>
+      <button type="button" class="btn" id="shared-close" data-i18n="sharedClose">סגירה</button>
+    </div>
+  </div>
+  <span class="sr-only" id="share-status" role="status"></span>
+
   <nav class="tabs" role="tablist" aria-label="עמודי המחשבון" data-i18n-aria="tabsLabel">
     <button type="button" class="tab" role="tab" id="tabbtn-calc" data-tab="calc" aria-controls="tab-calc" aria-selected="true" data-i18n="tabCalc">המחשבון</button>
     <button type="button" class="tab" role="tab" id="tabbtn-whatif" data-tab="whatif" aria-controls="tab-whatif" aria-selected="false" tabindex="-1" data-i18n="tabWhatif">מה אם? תרחישים</button>
@@ -482,6 +495,7 @@
       <h2 id="sum-title" data-i18n="sumTitle">סיכום התמהיל</h2>
       <div class="head-btns">
         <button type="button" class="btn" id="copy" disabled data-i18n="copyBtn">העתקת הנתונים</button>
+        <button type="button" class="btn" id="share-calc" disabled data-share-link data-i18n="shareBtn" title="יוצר קישור עם כל מה שהזנתם, כדי לשלוח למישהו אחר. הנתונים נמצאים בתוך הקישור ולא נשלחים לשום שרת." data-i18n-title="shareHint">שיתוף קישור</button>
         <button type="button" class="btn" id="print-calc" disabled data-print data-i18n="printBtn" title="פותח את חלון ההדפסה: אפשר להדפיס או לשמור כ-PDF." data-i18n-title="printHint">הדפסה</button>
         <button type="button" class="btn" id="pdf-calc" disabled data-pdf data-i18n="pdfBtn" title="יוצר קובץ PDF ומוריד אותו, בלי חלון ההדפסה." data-i18n-title="pdfHint">הורדת PDF</button>
       </div>
@@ -654,6 +668,7 @@
         </div>
         <div class="head-btns">
           <button type="button" class="btn" id="wi-reset" data-i18n="wiReset">איפוס התרחיש</button>
+          <button type="button" class="btn" id="share-whatif" data-share-link data-i18n="shareBtn" title="יוצר קישור עם כל מה שהזנתם, כדי לשלוח למישהו אחר. הנתונים נמצאים בתוך הקישור ולא נשלחים לשום שרת." data-i18n-title="shareHint">שיתוף קישור</button>
           <button type="button" class="btn" id="print-whatif" data-print data-i18n="printBtn" title="פותח את חלון ההדפסה: אפשר להדפיס או לשמור כ-PDF." data-i18n-title="printHint">הדפסה</button>
           <button type="button" class="btn" id="pdf-whatif" data-pdf data-i18n="pdfBtn" title="יוצר קובץ PDF ומוריד אותו, בלי חלון ההדפסה." data-i18n-title="pdfHint">הורדת PDF</button>
         </div>
@@ -783,6 +798,7 @@
         </div>
         <div class="head-btns">
           <button type="button" class="btn" id="of-reset" data-i18n="ofReset">העתקת הריביות מהמחשבון</button>
+          <button type="button" class="btn" id="share-compare" data-share-link data-i18n="shareBtn" title="יוצר קישור עם כל מה שהזנתם, כדי לשלוח למישהו אחר. הנתונים נמצאים בתוך הקישור ולא נשלחים לשום שרת." data-i18n-title="shareHint">שיתוף קישור</button>
           <button type="button" class="btn" id="print-compare" data-print data-i18n="printBtn" title="פותח את חלון ההדפסה: אפשר להדפיס או לשמור כ-PDF." data-i18n-title="printHint">הדפסה</button>
           <button type="button" class="btn" id="pdf-compare" data-pdf data-i18n="pdfBtn" title="יוצר קובץ PDF ומוריד אותו, בלי חלון ההדפסה." data-i18n-title="pdfHint">הורדת PDF</button>
         </div>
@@ -933,6 +949,11 @@
   const methodName = k => T(METHODS[k], METHODS_EN[k]);
   const MAX_TRACKS = 6;
   const STORE = 'mortgage-calc:v1';
+  const WI_STORE = 'mortgage-calc:whatif:v1'; // the "What if?" scenario
+  const OF_STORE = 'mortgage-calc:compare:v1'; // the two offers
+  // The live site: share links point to it, and the view counter counts only there.
+  const SITE_URL = 'https://www.utnet.info/';
+  const LIVE_HOSTS = ['www.utnet.info', 'utnet.info', 'evtomp.github.io'];
   const SERIES = [
     { k: 'principal', get label() { return T('קרן', 'Principal'); },   color: 'var(--s1)' },
     { k: 'interest',  get label() { return T('ריבית', 'Interest'); },  color: 'var(--s2)' },
@@ -959,6 +980,42 @@
 
   const $ = (s, el = document) => el.querySelector(s);
   const num = (v, d = NaN) => (v === '' || v === null || v === undefined) ? d : (Number.isFinite(Number(v)) ? Number(v) : d);
+  // Whether a loaded key names one of our own entries (and not, say, "constructor", which every object has).
+  const known = (table, k) => typeof k === 'string' && Object.prototype.hasOwnProperty.call(table, k);
+
+  // ---------- Shared link: reading ----------
+  // A "Share link" button makes an address that ends in "#s=" and a code: base64url of the JSON
+  // [1 (format version), tab, mix, scenario, offers], packed by packMix, packWi and packOf (null or missing = default).
+  // Browsers never send the part after "#" to the server. Opening such a link loads its inputs in place of the saved
+  // ones, through the same checks; the notice it shows can put the saved ones back (savedBefore).
+  const SHARE_PREFIX = '#s=';
+  const readRaw = k => { try { return localStorage.getItem(k); } catch { return null; } };
+  const toCode = s => {
+    let bin = '';
+    for (const b of new TextEncoder().encode(s)) bin += String.fromCharCode(b);
+    return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  };
+  const fromCode = c => new TextDecoder('utf-8', { fatal: true })
+    .decode(Uint8Array.from(atob(c.replace(/-/g, '+').replace(/_/g, '/')), ch => ch.charCodeAt(0)));
+  // { m, w, o }: the packed mix, scenario and offers; { bad: true } when the link can't be read; null without a link.
+  const sharedIn = (() => {
+    if (!location.hash.startsWith(SHARE_PREFIX)) return null;
+    let out = { bad: true }, tab = '';
+    try {
+      if (location.hash.length > 20000) throw new Error('too long');
+      const p = JSON.parse(fromCode(location.hash.slice(SHARE_PREFIX.length)));
+      if (!Array.isArray(p) || p[0] !== 1 || !Array.isArray(p[2]) || !Array.isArray(p[2][1]) || !p[2][1].length) {
+        throw new Error('not a share link');
+      }
+      if (typeof p[1] === 'string' && /^[a-z]{1,12}$/.test(p[1]) && p[1] !== 'calc') tab = '#' + p[1];
+      out = { m: p[2], w: p[3], o: p[4] };
+    } catch { /* unreadable: the saved inputs stay */ }
+    // Back to the plain address (with the tab), so a reload or a bookmark doesn't load the link again.
+    try { history.replaceState(null, '', location.href.split('#')[0] + tab); } catch { /* the address keeps the code */ }
+    return out;
+  })();
+  const fromLink = !!sharedIn && !sharedIn.bad;
+  const savedBefore = fromLink ? [STORE, WI_STORE, OF_STORE].map(k => [k, readRaw(k)]) : [];
 
   // ---------- State ----------
   const DEFAULT_NAMES = ['לווה א', 'לווה ב'];
@@ -983,15 +1040,15 @@
 
   function load() {
     try {
-      const s = JSON.parse(localStorage.getItem(STORE));
+      const s = fromLink ? unpackMix(sharedIn.m) : JSON.parse(localStorage.getItem(STORE));
       if (!s || !Array.isArray(s.tracks) || !s.tracks.length) return null;
       return {
         cpi: num(s.cpi, 2.5),
         split: loadSplit(s.split),
         tracks: s.tracks.slice(0, MAX_TRACKS).map(t => ({
-          type: TRACKS[t.type] ? t.type : 'prime',
+          type: known(TRACKS, t.type) ? t.type : 'prime',
           amount: num(t.amount),
-          method: METHODS[t.method] ? t.method : 'spitzer',
+          method: known(METHODS, t.method) ? t.method : 'spitzer',
           // Older saves stored whole years only.
           months: t.months !== undefined ? num(t.months) : Math.round(num(t.years) * 12),
           rate: num(t.rate),
@@ -1000,6 +1057,22 @@
     } catch { return null; }
   }
   function save() { try { localStorage.setItem(STORE, JSON.stringify(state)); } catch { /* private mode */ } }
+  // The mix in a share link: [cpi, [[type, amount, method, months, rate], …], split or null when it's the default].
+  // A default borrower name goes as null, so it shows in the reader's language.
+  function packMix() {
+    const sp = state.split;
+    const names = sp.names.map((v, i) => !v.trim() || isDefaultName(v.trim(), i) ? null : v);
+    const split = !sp.on && sp.pct === 50 && names.every(v => v === null) ? null : [+sp.on, sp.pct, ...names];
+    return [state.cpi, state.tracks.map(t => [t.type, t.amount, t.method, t.months, t.rate]), split];
+  }
+  // Back to the saved shape: load() then checks every value, as it does for saved inputs.
+  function unpackMix([cpi, tracks, split]) {
+    return {
+      cpi,
+      tracks: tracks.map(t => Array.isArray(t) ? { type: t[0], amount: t[1], method: t[2], months: t[3], rate: t[4] } : {}),
+      split: Array.isArray(split) ? { on: split[0] === 1, pct: split[1], names: [split[2], split[3]] } : null,
+    };
+  }
 
   let state = load() || defaults();
 
@@ -1332,6 +1405,7 @@
     $('#copy').disabled = !has;
     $('#print-calc').disabled = !has;
     $('#pdf-calc').disabled = !has;
+    $('#share-calc').disabled = !has;
     if (!has) { current = null; renderWhatIf(); renderCompare(); return; }
 
     const mix = combine(valid.map(v => v.rows));
@@ -1831,8 +1905,7 @@
   });
 
   // ---------- What-if scenarios (second tab) ----------
-  // Starts from the mix on the first tab (`current`) and never changes it; the scenario has its own saved state.
-  const WI_STORE = 'mortgage-calc:whatif:v1';
+  // Starts from the mix on the first tab (`current`) and never changes it; the scenario has its own saved state (WI_STORE).
   // Variable tracks: the first new rate applies in month reset + 1 (19, 25, 37 or 61). 0 = not a variable track.
   const firstReset = t => TRACKS[t.type].reset ? TRACKS[t.type].reset + 1 : 0;
   const resetsInTerm = t => firstReset(t) > 0 && t.months >= firstReset(t);
@@ -1850,7 +1923,7 @@
   function loadWi() {
     const d = wiDefaults();
     try {
-      const s = JSON.parse(localStorage.getItem(WI_STORE));
+      const s = fromLink ? unpackWi(sharedIn.w) : JSON.parse(localStorage.getItem(WI_STORE));
       if (!s || typeof s !== 'object') return d;
       const pick = (src, def) => {
         const o = { ...def };
@@ -1870,6 +1943,27 @@
     } catch { return d; }
   }
   function saveWi() { try { localStorage.setItem(WI_STORE, JSON.stringify(wi)); } catch { /* private mode */ } }
+  // The scenario in a share link: each lever's values in wiDefaults() order (switches as 1/0), then the chart view;
+  // null when it's all at the default.
+  function packWi() {
+    const d = wiDefaults();
+    const pack = w => [...LEVERS.map(g => Object.keys(d[g]).map(k => typeof w[g][k] === 'boolean' ? +w[g][k] : w[g][k])), w.view];
+    const p = pack(wi);
+    return JSON.stringify(p) === JSON.stringify(pack(d)) ? null : p;
+  }
+  // Back to the saved shape: loadWi() then checks every value.
+  function unpackWi(p) {
+    if (!Array.isArray(p)) return null;
+    const d = wiDefaults(), w = { view: p[LEVERS.length] };
+    LEVERS.forEach((g, i) => {
+      w[g] = {};
+      Object.keys(d[g]).forEach((k, j) => {
+        const v = Array.isArray(p[i]) ? p[i][j] : undefined;
+        if (v !== undefined) w[g][k] = typeof d[g][k] === 'boolean' ? v === 1 : v;
+      });
+    });
+    return w;
+  }
   let wi = loadWi();
 
   const okDelta = v => Number.isFinite(v) && v >= -10 && v <= 10;
@@ -2047,7 +2141,7 @@
   function renderWhatIf() {
     const has = !!current;
     $('#wi-empty').hidden = has;
-    for (const id of ['#wi-base', '#wi-levers', '#wi-reset', '#print-whatif', '#pdf-whatif', '#wi-cmp-card', '#wi-chart-card']) $(id).hidden = !has;
+    for (const id of ['#wi-base', '#wi-levers', '#wi-reset', '#share-whatif', '#print-whatif', '#pdf-whatif', '#wi-cmp-card', '#wi-chart-card']) $(id).hidden = !has;
     if (!has) { wiLast = null; $('#wi-warn').textContent = ''; renderWiChart(); return; }
     renderPrepaySelect();
     const s = computeWhatIf();
@@ -2457,8 +2551,7 @@
   // ---------- Compare two offers (third tab) ----------
   // Both offers use the mix on the first tab (`current`): the same tracks, amounts, terms, methods and CPI.
   // Each offer has its own rate on every track and optional one-off costs. The first tab never changes;
-  // the offers have their own saved state.
-  const OF_STORE = 'mortgage-calc:compare:v1';
+  // the offers have their own saved state (OF_STORE).
   const OFFER_NAMES = ['הצעה א', 'הצעה ב'];
   const OFFER_NAMES_EN = ['Offer A', 'Offer B'];
   const MAX_FEE = 1e7;
@@ -2468,19 +2561,36 @@
   function loadOf() {
     const d = ofDefaults();
     try {
-      const s = JSON.parse(localStorage.getItem(OF_STORE));
+      const s = fromLink ? unpackOf(sharedIn.o, sharedIn.m) : JSON.parse(localStorage.getItem(OF_STORE));
       if (!s || typeof s !== 'object') return d;
       const arr = v => Array.isArray(v) ? v : [];
       return {
         names: d.names.map((def, o) => typeof arr(s.names)[o] === 'string' ? arr(s.names)[o].slice(0, MAX_NAME) : def),
         rates: [0, 1].map(o => arr(arr(s.rates)[o]).slice(0, MAX_TRACKS)
-          .map(x => x && typeof x === 'object' && TRACKS[x.type] ? { type: x.type, rate: num(x.rate) } : null)),
+          .map(x => x && typeof x === 'object' && known(TRACKS, x.type) ? { type: x.type, rate: num(x.rate) } : null)),
         fees: [0, 1].map(o => num(arr(s.fees)[o])),
         view: s.view === 'paid' ? 'paid' : 'payment',
       };
     } catch { return d; }
   }
   function saveOf() { try { localStorage.setItem(OF_STORE, JSON.stringify(offers)); } catch { /* private mode */ } }
+  // The offers in a share link: [names (null = default), each offer's rates in track order, one-off costs, chart view];
+  // null when they are untouched: default names, the Calculator's rates and no costs.
+  function packOf() {
+    const names = offers.names.map((v, o) => !v.trim() || isDefaultOffer(v.trim(), o) ? null : v);
+    const rates = [0, 1].map(o => state.tracks.map((t, i) => { const r = offers.rates[o][i]; return r && r.type === t.type ? r.rate : t.rate; }));
+    const same = (a, b) => a === b || (Number.isNaN(a) && Number.isNaN(b));
+    const untouched = names.every(v => v === null) && offers.fees.every(f => !Number.isFinite(f)) && offers.view === 'payment' &&
+      rates.every(rs => rs.every((r, i) => same(r, state.tracks[i].rate)));
+    return untouched ? null : [names, rates, offers.fees, offers.view];
+  }
+  // Back to the saved shape (each rate with its track's type, from the link's mix): loadOf() then checks every value.
+  function unpackOf(p, mix) {
+    if (!Array.isArray(p)) return null;
+    const arr = v => Array.isArray(v) ? v : [];
+    const [names, rates, fees, view] = p;
+    return { names, fees, view, rates: [0, 1].map(o => mix[1].map((t, i) => ({ type: arr(t)[0], rate: arr(arr(rates)[o])[i] }))) };
+  }
   let offers = loadOf();
 
   // A default name (in either language) is shown in the current language; a typed name is kept as typed.
@@ -2620,7 +2730,7 @@
   function renderCompare() {
     const has = !!current;
     $('#of-empty').hidden = has;
-    for (const id of ['#of-base', '#of-grid', '#of-reset', '#print-compare', '#pdf-compare']) $(id).hidden = !has;
+    for (const id of ['#of-base', '#of-grid', '#of-reset', '#share-compare', '#print-compare', '#pdf-compare']) $(id).hidden = !has;
     ofLast = null;
     if (has) {
       seedOffers();
@@ -2837,8 +2947,10 @@
     goTab(TAB_ORDER[next]);
     $(`#tabbtn-${TAB_ORDER[next]}`).focus();
   });
-  window.addEventListener('popstate', () => showTab(tabFromHash()));
-  window.addEventListener('hashchange', () => { showTab(tabFromHash()); scrollToTabs(); });
+  // A share link pasted into the address bar of the open page loads as if opened anew.
+  const sharedPasted = () => { if (!location.hash.startsWith(SHARE_PREFIX)) return false; location.reload(); return true; };
+  window.addEventListener('popstate', () => { if (!sharedPasted()) showTab(tabFromHash()); });
+  window.addEventListener('hashchange', () => { if (!sharedPasted()) { showTab(tabFromHash()); scrollToTabs(); } });
 
   // ---------- Save as PDF ----------
   // The buttons open the browser's print window, where the PDF is saved. Only the open tab prints (the others are hidden).
@@ -2875,6 +2987,8 @@
     if (e.target.closest('[data-print]')) window.print();
     const dl = e.target.closest('[data-pdf]');
     if (dl) downloadPdf(dl);
+    const sh = e.target.closest('[data-share-link]');
+    if (sh) shareLink(sh);
   });
 
   // ---------- Download PDF ----------
@@ -2921,6 +3035,63 @@
   }
   let pdfFont = null;
 
+  // ---------- Shared link: making one, and the notice ----------
+  function shareUrl() {
+    const p = [1, tabFromHash(), packMix(), packWi(), packOf()];
+    while (p[p.length - 1] === null) p.pop(); // what's at its default is left out, to keep the link short
+    const base = LIVE_HOSTS.includes(location.hostname) ? SITE_URL : location.href.split(/[?#]/)[0];
+    return base + (lang === 'en' ? '?lang=en' : '') + SHARE_PREFIX + toCode(JSON.stringify(p));
+  }
+  const shareTimers = new Map();
+  async function shareLink(btn) {
+    const url = shareUrl();
+    // On a phone, the system's share sheet (WhatsApp, mail…); elsewhere, or if it fails, the link is copied.
+    if (navigator.share && matchMedia('(pointer: coarse)').matches) {
+      const title = `${T('מחשבון משכנתא', 'Mortgage calculator')} – ${T(...TAB_NAMES[tabFromHash()])}`;
+      try { await navigator.share({ title, text: title, url }); return; }
+      catch (e) { if (e && e.name === 'AbortError') return; } // closed without sharing
+    }
+    const ok = await copyText(url);
+    btn.focus();
+    if (!ok) { window.prompt(T('העתיקו את הקישור:', 'Copy this link:'), url); return; }
+    btn.textContent = T('הקישור הועתק ✓', 'Link copied ✓');
+    $('#share-status').textContent = T('הקישור הועתק. אפשר להדביק אותו בהודעה.', 'Link copied. You can paste it into a message.');
+    clearTimeout(shareTimers.get(btn));
+    shareTimers.set(btn, setTimeout(() => {
+      btn.textContent = T('שיתוף קישור', 'Share link');
+      $('#share-status').textContent = '';
+    }, 2500));
+  }
+
+  // After opening a link: say where the numbers came from, and offer the ones saved here before, if it replaced any.
+  let sharedNote = ''; // 'loaded', 'replaced' or 'bad' while the notice shows
+  function renderSharedNote() {
+    $('#shared-note').hidden = !sharedNote;
+    if (!sharedNote) return;
+    $('#shared-text').textContent = sharedNote === 'bad'
+      ? T('לא ניתן היה לקרוא את הקישור ששותף, ולכן מוצגים הנתונים שהיו שמורים אצלכם.', "The shared link couldn't be read, so the numbers saved in this browser are shown.")
+      : T('הנתונים בעמוד הגיעו מקישור ששותף איתכם. שינויים שתעשו כאן נשמרים רק אצלכם.', 'These numbers come from a link shared with you. Changes you make here are saved only in this browser.') +
+        (sharedNote === 'replaced' ? ' ' + T('הם החליפו את הנתונים שהיו שמורים כאן קודם.', 'They replaced the numbers saved here before.') : '');
+    $('#shared-undo').hidden = sharedNote !== 'replaced';
+  }
+  function sharedLoaded() {
+    if (!sharedIn) return;
+    if (fromLink) { saveWi(); saveOf(); } // update() has saved the mix
+    sharedNote = !fromLink ? 'bad' : savedBefore.some(([k, v]) => v !== null && v !== readRaw(k)) ? 'replaced' : 'loaded';
+    renderSharedNote();
+  }
+  $('#shared-undo').addEventListener('click', () => {
+    for (const [k, v] of savedBefore) {
+      try { if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch { /* private mode */ }
+    }
+    location.reload();
+  });
+  $('#shared-close').addEventListener('click', () => {
+    sharedNote = '';
+    renderSharedNote();
+    $('.tab[aria-selected="true"]').focus();
+  });
+
   // ---------- Language switch ----------
   // Static text: Hebrew is read from the page itself; English comes from EN (same keys).
   const EN = {
@@ -2958,6 +3129,10 @@
       "printHint": "Opens the print window: print, or save as PDF.",
       "pdfBtn": "Download PDF",
       "pdfHint": "Creates a PDF file and downloads it, without the print window.",
+      "shareBtn": "Share link",
+      "shareHint": "Makes a link with everything you entered, to send to someone. The numbers are inside the link and are not sent to any server.",
+      "sharedUndo": "Restore my previous numbers",
+      "sharedClose": "Close",
       "tFirst": "First monthly payment",
       "tMax": "Highest monthly payment",
       "tInterest": "Total interest",
@@ -3108,6 +3283,7 @@
     renderWiInputs();
     renderOfInputs();
     update();
+    renderSharedNote();
     langBtn.focus();
   });
 
@@ -3115,9 +3291,8 @@
   // Sends one anonymous "page viewed" request: page path, title, referrer and screen size.
   // No third-party script is loaded, no cookies are set, and nothing typed into the calculator is sent.
   // Only counts on the live site, so local copies and tests are not counted.
-  const COUNT_HOSTS = ['www.utnet.info', 'utnet.info', 'evtomp.github.io'];
   function countView() {
-    if (!COUNT_HOSTS.includes(location.hostname)) return;
+    if (!LIVE_HOSTS.includes(location.hostname)) return;
     try {
       const q = new URLSearchParams({
         p: location.pathname,
@@ -3138,6 +3313,7 @@
   renderOfInputs();
   update();
   showTab(tabFromHash());
+  sharedLoaded();
   countView();
 })();
 </script>
