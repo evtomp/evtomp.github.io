@@ -56,6 +56,8 @@
   }
 
   * { box-sizing: border-box; }
+  /* The hidden attribute always hides, whatever display a class gives the element (.notice, .card, .tiles ...). */
+  [hidden] { display: none !important; }
   html { -webkit-text-size-adjust: 100%; }
   body {
     margin: 0;
@@ -166,7 +168,6 @@
     grid-template-columns: 1fr 1fr 1.6fr;
     border-top: 1px solid var(--border); padding-top: 14px;
   }
-  .split-fields[hidden] { display: none; }
   .field > label { font-weight: 500; }
   .pct-row { display: flex; gap: 12px; align-items: center; }
   .pct-row input[type="range"] { flex: 1; min-width: 0; padding: 0; border: 0; background: none; accent-color: var(--accent); }
@@ -301,8 +302,6 @@
   .chart .mlabel { font-size: 11.5px; fill: var(--text-2); }
   .chart .dlabel, .chart .mlabel { paint-order: stroke; stroke: var(--surface); stroke-width: 4px; stroke-linejoin: round; }
   :root[dir="rtl"] .chart .rtl { direction: rtl; unicode-bidi: embed; }
-  /* [hidden] must win over the display rules of .levers / .tiles / .card */
-  #tab-whatif [hidden], #tab-compare [hidden] { display: none !important; }
 
   /* Compare-offers tab: one row per track, a rate for each offer side by side */
   .of-row { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) minmax(0, 1fr); gap: 12px; align-items: center; padding: 10px 0; }
