@@ -22,6 +22,12 @@ The whole site is one static `index.html` with inline CSS and JavaScript, so the
   - an early repayment, either shortening the term or lowering the payment.
 
   It compares the scenario with today in tiles, a table and per track, and draws a line chart of the monthly payment or remaining balance.
+- "השוואת הצעות" tab (`#compare`): compares two offers for the same mix. Both use the tracks, amounts, terms, methods and CPI from the first tab, which it doesn't change. Each offer has:
+  - a name you can edit, e.g. the bank's;
+  - its own rate on every track, starting from the first tab's rates (a button copies them again);
+  - optional one-off costs (file opening, appraisal), added to the total cost.
+
+  It shows how much the cheaper offer saves over the whole term and the difference in the first payment. A table compares the weighted average rate, first and highest payment, interest, linkage, total repaid and cost per ₪1, and names the lower offer on each row. A per-track table shows where the gap comes from, and a line chart shows the monthly payment or the amount paid so far.
 - English version: the English / עברית button in the header switches the whole page, including direction, number format, the copied text and the CSV, without losing the inputs or the open tab.
   - Hebrew is the default; the choice is remembered in the browser.
   - `?lang=en` or `?lang=he` in the address opens the page in that language.
@@ -45,4 +51,6 @@ On the "מה אם?" tab:
 - when a rate changes, the remaining balance is re-amortized over the remaining months, as banks do;
 - an early repayment is paid right after that month's payment.
 
-Insurance (life and property), fees and early-repayment fees are not included. The results are an estimate, not financial advice.
+On the "השוואת הצעות" tab, each offer is the same schedule as on the first tab with that offer's rates, and the rates are assumed to stay the same for the whole term. The weighted average rate weighs each track's rate by its amount.
+
+Insurance (life and property), fees and early-repayment fees are not included, apart from the one-off costs you can enter on the "השוואת הצעות" tab. The results are an estimate, not financial advice.

@@ -185,7 +185,7 @@
   th, td { padding: 9px 12px; text-align: start; white-space: nowrap; }
   /* English words are longer: headers and track names may wrap, which only happens when a table would overflow. */
   :root[lang="en"] th { white-space: normal; }
-  :root[lang="en"] #track-rows td:first-child, :root[lang="en"] #wi-track-rows td:first-child { white-space: normal; min-width: 15ch; }
+  :root[lang="en"] #track-rows td:first-child, :root[lang="en"] #wi-track-rows td:first-child, :root[lang="en"] #of-track-rows td:first-child { white-space: normal; min-width: 15ch; }
   thead th {
     position: sticky; top: 0; z-index: 1;
     background: var(--surface-2); color: var(--text-2); font-weight: 600;
@@ -293,7 +293,19 @@
   .chart .dlabel, .chart .mlabel { paint-order: stroke; stroke: var(--surface); stroke-width: 4px; stroke-linejoin: round; }
   :root[dir="rtl"] .chart .rtl { direction: rtl; unicode-bidi: embed; }
   /* [hidden] must win over the display rules of .levers / .tiles / .card */
-  #tab-whatif [hidden] { display: none !important; }
+  #tab-whatif [hidden], #tab-compare [hidden] { display: none !important; }
+
+  /* Compare-offers tab: one row per track, a rate for each offer side by side */
+  .of-row { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) minmax(0, 1fr); gap: 12px; align-items: center; padding: 10px 0; }
+  .of-headrow { align-items: end; padding-top: 0; }
+  #of-tracks .of-row, .of-fees { border-top: 1px solid var(--border); }
+  .of-corner { font-size: .875rem; font-weight: 500; color: var(--text-2); padding-bottom: 10px; }
+  .of-tname { display: block; font-weight: 600; }
+  .of-tmeta { display: block; font-size: .8125rem; color: var(--text-2); }
+  td.best { color: var(--text); font-weight: 600; }
+  #tab-compare thead th { white-space: normal; } /* headers carry the offer names, which can be long */
+  .chart .line.of-a { stroke: var(--s1); }
+  .chart .line.of-b { stroke: var(--s2); stroke-dasharray: 6 4; }
 
   .empty { color: var(--text-2); padding: 12px 0; }
   .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
@@ -315,7 +327,7 @@
   @media (max-width: 560px) {
     .wrap { padding: 20px 12px 48px; }
     .tabs { margin: 12px -12px 0; padding: 4px 12px 0; }
-    .tab { padding: 10px 12px; }
+    .tab { padding: 10px; font-size: .9375rem; } /* three tabs fit on one line in Hebrew */
     .tiles.cmp-heroes { grid-template-columns: 1fr; }
     .cmp-heroes .tile.hero .value { font-size: 2rem; }
     /* Comparison tables: one block per row, so nothing hides off-screen on a phone */
@@ -326,6 +338,12 @@
     .stack tr > :first-child { grid-column: 1 / -1; padding: 0; color: var(--text); font-weight: 600; white-space: normal; border-top: 0 !important; }
     .stack td { padding: 0; white-space: normal; border-top: 0 !important; }
     .stack td[data-label]::before { content: attr(data-label); display: block; font-size: .75rem; color: var(--text-2); font-weight: 400; }
+    /* Two offers: their values in pairs, the difference on a line of its own */
+    .stack.two tr { grid-template-columns: 1fr 1fr; }
+    .stack.two td:last-child { grid-column: 1 / -1; }
+    .of-row { grid-template-columns: 1fr 1fr; gap: 8px 10px; }
+    .of-row > :first-child { grid-column: 1 / -1; }
+    .of-corner { display: none; }
     .card { padding: 16px; }
     header h1 { font-size: 1.6rem; }
     .cpi-field { width: 100%; }
@@ -358,6 +376,7 @@
   <nav class="tabs" role="tablist" aria-label="עמודי המחשבון" data-i18n-aria="tabsLabel">
     <button type="button" class="tab" role="tab" id="tabbtn-calc" data-tab="calc" aria-controls="tab-calc" aria-selected="true" data-i18n="tabCalc">המחשבון</button>
     <button type="button" class="tab" role="tab" id="tabbtn-whatif" data-tab="whatif" aria-controls="tab-whatif" aria-selected="false" tabindex="-1" data-i18n="tabWhatif">מה אם? תרחישים</button>
+    <button type="button" class="tab" role="tab" id="tabbtn-compare" data-tab="compare" aria-controls="tab-compare" aria-selected="false" tabindex="-1" data-i18n="tabCompare">השוואת הצעות</button>
   </nav>
 
   <noscript><p class="card">המחשבון דורש JavaScript. <span lang="en" dir="ltr">The calculator requires JavaScript.</span></p></noscript>
@@ -700,7 +719,101 @@
     </section>
   </div><!-- /#tab-whatif -->
 
-  <!-- Links (outside the tab panels, so it shows on both tabs) -->
+  <!-- Compare offers (third tab) -->
+  <div id="tab-compare" role="tabpanel" aria-labelledby="tabbtn-compare" hidden>
+    <section class="card" aria-labelledby="of-title">
+      <div class="card-head">
+        <div>
+          <h2 id="of-title" data-i18n="ofTitle">השוואת הצעות</h2>
+          <p class="sub" data-i18n="ofSub">משווים שתי הצעות לאותו תמהיל: אותם מסלולים, סכומים, תקופות ושיטות החזר, ולכל הצעה הריביות שלה. התמהיל שבלשונית המחשבון לא משתנה.</p>
+        </div>
+        <button type="button" class="btn" id="of-reset" data-i18n="ofReset">העתקת הריביות מהמחשבון</button>
+      </div>
+      <p class="wi-base" id="of-base"></p>
+      <p class="empty" id="of-empty" hidden data-i18n="ofEmpty" data-i18n-html>כדי להשוות הצעות, הזינו קודם תמהיל בלשונית <a href="#calc">המחשבון</a>.</p>
+
+      <div id="of-grid">
+        <div class="of-row of-headrow">
+          <div class="of-corner" data-i18n="ofRatesHead">ריבית שנתית (%) בכל מסלול</div>
+          <label class="field"><span data-i18n="ofName0">שם ההצעה הראשונה</span><input type="text" autocomplete="off" maxlength="30" data-o="name" data-of="0"></label>
+          <label class="field"><span data-i18n="ofName1">שם ההצעה השנייה</span><input type="text" autocomplete="off" maxlength="30" data-o="name" data-of="1"></label>
+        </div>
+        <div id="of-tracks"></div>
+        <div class="of-row of-fees">
+          <div><span class="of-tname" data-i18n="ofFees">עלויות חד־פעמיות (₪)</span><span class="of-tmeta" data-i18n="ofFeesHint">לא חובה: פתיחת תיק, שמאות, ייעוץ. נוספות לסך העלות.</span></div>
+          <input type="text" inputmode="numeric" autocomplete="off" data-o="fee" data-of="0">
+          <input type="text" inputmode="numeric" autocomplete="off" data-o="fee" data-of="1">
+        </div>
+      </div>
+      <p class="warn" id="of-warn" role="status"></p>
+    </section>
+
+    <section class="card" aria-labelledby="of-res-title" id="of-res-card">
+      <div class="card-head"><h2 id="of-res-title" data-i18n="ofResTitle">תוצאות ההשוואה</h2></div>
+      <div class="tiles cmp-heroes">
+        <div class="tile hero">
+          <div class="label" data-i18n="ofSaveLabel">החיסכון לאורך כל התקופה</div>
+          <div class="value" id="of-save">—</div>
+          <div class="note" id="of-save-note"></div>
+        </div>
+        <div class="tile hero">
+          <div class="label" data-i18n="ofFirstLabel">הפרש בהחזר החודשי הראשון</div>
+          <div class="value" id="of-first">—</div>
+          <div class="note" id="of-first-note"></div>
+        </div>
+      </div>
+      <h3 class="sub subhead" data-i18n="cmpSub">השוואה</h3>
+      <div class="table-wrap">
+        <table class="stack">
+          <thead>
+            <tr>
+              <th scope="col"><span class="sr-only" data-i18n="rowHead">סעיף</span></th>
+              <th scope="col" id="of-h0"></th>
+              <th scope="col" id="of-h1"></th>
+              <th scope="col" data-i18n="colDiff">הפרש</th>
+            </tr>
+          </thead>
+          <tbody id="of-cmp-rows"></tbody>
+        </table>
+      </div>
+      <h3 class="sub subhead" data-i18n="byTrackSub">לפי מסלול</h3>
+      <div class="table-wrap">
+        <table class="stack two">
+          <thead>
+            <tr>
+              <th scope="col" data-i18n="colTrack">מסלול</th>
+              <th scope="col" id="of-th-r0"></th>
+              <th scope="col" id="of-th-r1"></th>
+              <th scope="col" id="of-th-t0"></th>
+              <th scope="col" id="of-th-t1"></th>
+              <th scope="col" data-i18n="colDiffTotal">הפרש בסך ההחזר</th>
+            </tr>
+          </thead>
+          <tbody id="of-track-rows"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="card" aria-labelledby="of-chart-title" id="of-chart-card">
+      <div class="card-head">
+        <div>
+          <h2 id="of-chart-title" data-i18n="wiChartTitle">לאורך התקופה</h2>
+          <p class="sub" id="of-chart-sub"></p>
+        </div>
+        <div class="seg" role="radiogroup" aria-label="מה להציג בגרף" data-i18n-aria="chartViewLabel">
+          <label><input type="radio" name="of-view" value="payment"><span data-i18n="viewPayment">החזר חודשי</span></label>
+          <label><input type="radio" name="of-view" value="paid"><span data-i18n="ofViewPaid">סך ששולם עד כה</span></label>
+        </div>
+      </div>
+      <ul class="legend" id="of-legend"></ul>
+      <div class="chart" id="of-chart">
+        <div class="tip" id="of-tip" aria-hidden="true"></div>
+      </div>
+      <p class="disclaimer" data-i18n="ofDisclaimer">ההשוואה להמחשה בלבד. שתי ההצעות מחושבות עם אותו מדד, ובהנחה שהריביות לא משתנות לאורך התקופה. היא לא כוללת ביטוחים או עמלת פירעון מוקדם.</p>
+    </section>
+  </div><!-- /#tab-compare -->
+
+  <!-- Links (outside the tab panels, so it shows on every tab) -->
   <section class="card links no-print" aria-labelledby="links-title">
     <div class="card-head"><h2 id="links-title" data-i18n="linksTitle">קישורים שימושיים</h2></div>
     <ul>
@@ -1061,7 +1174,9 @@
   tracksEl.addEventListener('click', e => {
     const btn = e.target.closest('[data-remove]');
     if (!btn || state.tracks.length === 1) return;
-    state.tracks.splice(+btn.closest('.track').dataset.i, 1);
+    const i = +btn.closest('.track').dataset.i;
+    state.tracks.splice(i, 1);
+    offersTrackRemoved(i);
     renderTracks();
     update();
     $('#add-track').focus();
@@ -1157,7 +1272,7 @@
     $('#chart-card').hidden = !has;
     $('#sched-card').hidden = !has;
     $('#copy').disabled = !has;
-    if (!has) { current = null; renderWhatIf(); return; }
+    if (!has) { current = null; renderWhatIf(); renderCompare(); return; }
 
     const mix = combine(valid.map(v => v.rows));
     const mixSum = summarize(mix);
@@ -1169,6 +1284,7 @@
     renderChart();
     renderSchedule();
     renderWhatIf();
+    renderCompare();
   }
 
   function renderSplit() {
@@ -1875,14 +1991,16 @@
     renderWiChart();
   }
 
-  function renderWiBase() {
+  function renderWiBase() { renderMixBase($('#wi-base'), true); }
+
+  // "Your mix: 3 tracks · ₪900,000 · …" with a link back to the Calculator tab.
+  function renderMixBase(el, withFirst) {
     const { valid, mixSum, totalAmount } = current;
-    const el = $('#wi-base');
     el.textContent = '';
     const b = document.createElement('b');
     b.textContent = T('התמהיל שלך: ', 'Your mix: ');
-    const parts = [valid.length === 1 ? T('מסלול אחד', '1 track') : T(`${valid.length} מסלולים`, `${valid.length} tracks`), ils(totalAmount),
-      T(`החזר ראשון ${ils2(mixSum.first)}`, `first payment ${ils2(mixSum.first)}`)];
+    const parts = [valid.length === 1 ? T('מסלול אחד', '1 track') : T(`${valid.length} מסלולים`, `${valid.length} tracks`), ils(totalAmount)];
+    if (withFirst) parts.push(T(`החזר ראשון ${ils2(mixSum.first)}`, `first payment ${ils2(mixSum.first)}`));
     if (valid.some(v => TRACKS[v.t.type].linked)) parts.push(T(`מדד ${fmtRate.format(state.cpi)}%`, `CPI ${fmtRate.format(state.cpi)}%`));
     const a = document.createElement('a');
     a.href = '#calc';
@@ -1967,16 +2085,238 @@
     }
   }
 
+  // ----- Two-line chart, shared by the what-if and compare tabs -----
+  // o.lines: two series, [{ values, label, color, cls, dash }]. The first is drawn first and the second on top of it,
+  // so both stay visible where they coincide; `cls` styles the path (see .chart .line.* in the CSS).
+  // o.money: value format · o.zoom: start the y axis near the data rather than at 0 · o.events: [{ k, label }] markers
+  // o.aria: the chart's text alternative · o.diff(v0, v1): the tooltip's last row · o.extra(k): [value, label] or null.
+  // `redraw` runs when the chart's width changes.
+  function lineChart(chartEl, tipEl, legendEl, redraw) {
+    let cs = null;
+
+    function clear() {
+      const old = chartEl.querySelector('svg');
+      if (old) old.remove();
+      hideTip();
+      tipEl.style.transform = ''; // a hidden tooltip left where a wider chart had it would widen the page
+      cs = null;
+    }
+
+    function draw(o) {
+      const [L0, L1] = o.lines;
+      const S = L0.values, A = L1.values;
+      const N = Math.max(A.length, S.length);
+      const keyOf = l => l.dash ? `repeating-linear-gradient(90deg, ${l.color} 0 3px, transparent 3px 5px)` : l.color;
+
+      // Legend
+      legendEl.textContent = '';
+      for (const l of o.lines) {
+        const li = document.createElement('li');
+        const sw = document.createElement('i');
+        sw.className = 'ln' + (l.dash ? ' dash' : '');
+        sw.style.borderTopColor = l.color;
+        li.append(sw, document.createTextNode(l.label));
+        legendEl.append(li);
+      }
+
+      const W = Math.max(280, chartEl.clientWidth), H = 300;
+      // Payments stay in a narrow band, so a line chart starts near the data rather than at 0 to show the gap.
+      const hiV = Math.max(...A, ...S), loV = Math.min(...A, ...S);
+      let yMin = 0, step, max;
+      if (o.zoom && loV > hiV * 0.4) {
+        step = niceScale(hiV - loV, 4).step;
+        yMin = Math.floor(loV / step) * step;
+        max = Math.max(yMin + step, Math.ceil(hiV / step - 1e-9) * step);
+      } else ({ step, max } = niceScale(hiV, 5));
+      const ticks = [];
+      for (let v = yMin; v <= max + 1e-6; v += step) ticks.push(v);
+      const ml = Math.max(44, 14 + Math.max(...ticks.map(v => fmtNum.format(v).length)) * 7);
+      const m = { t: 10, r: 14, b: 28, l: ml };
+      const pw = W - m.l - m.r;
+      const x = k => m.l + (N === 1 ? pw / 2 : (k - 1) / (N - 1) * pw);
+
+      // Change markers: a label row above the plot; labels that would collide go to a second row.
+      const marks = (o.events || []).filter(e => e.k >= 1 && e.k <= N).map(e => ({ ...e, px: x(Math.max(1, e.k - 0.5)) })).sort((p, q) => p.px - q.px);
+      const ends = [];
+      for (const mk2 of marks) {
+        const w = mk2.label.length * 6.4 + 10;
+        let row = ends.findIndex(end => mk2.px - w / 2 > end);
+        if (row < 0) { row = ends.length; ends.push(-Infinity); }
+        ends[row] = mk2.px + w / 2;
+        mk2.row = row;
+        mk2.w = w;
+      }
+      m.t = 10 + ends.length * 16;
+      const ph = H - m.t - m.b;
+      const y = v => m.t + ph - ((v - yMin) / (max - yMin)) * ph;
+
+      const svg = svgEl('svg', { viewBox: `0 0 ${W} ${H}`, width: W, height: H, tabindex: '0', role: 'img' });
+      svg.setAttribute('aria-label', o.aria);
+
+      const grid = svgEl('g', { class: 'grid' });
+      for (const v of ticks) if (v > yMin) grid.append(svgEl('line', { x1: m.l, x2: W - m.r, y1: y(v), y2: y(v) }));
+      svg.append(grid);
+      for (const v of ticks) {
+        const tx = svgEl('text', { x: m.l - 8, y: y(v), 'text-anchor': 'end', 'dominant-baseline': 'middle' });
+        tx.textContent = fmtNum.format(v);
+        svg.append(tx);
+      }
+      svg.append(svgEl('line', { class: 'baseline', x1: m.l, x2: W - m.r, y1: m.t + ph, y2: m.t + ph }));
+
+      // X labels: years
+      const years = Math.ceil(N / 12);
+      const every = [1, 2, 5, 10].find(e => pw / years * e >= 26) || 10;
+      for (let yr = 1; yr <= years; yr++) {
+        if (yr !== 1 && yr % every !== 0) continue;
+        const tx = svgEl('text', { x: x(Math.min(N, (yr - 1) * 12 + 1)), y: H - 8, 'text-anchor': 'middle' });
+        tx.textContent = yr;
+        svg.append(tx);
+      }
+
+      // Markers
+      for (const mk2 of marks) {
+        svg.append(svgEl('line', { class: 'marker', x1: mk2.px, x2: mk2.px, y1: m.t - 2, y2: m.t + ph }));
+        const half = mk2.w / 2;
+        const cx = Math.min(W - half, Math.max(half, mk2.px));
+        const tx = svgEl('text', { class: 'mlabel rtl', x: cx, y: 12 + mk2.row * 16, 'text-anchor': 'middle' });
+        tx.textContent = mk2.label;
+        svg.append(tx);
+      }
+
+      // Lines
+      const path = arr => arr.map((v, i) => `${i ? 'L' : 'M'}${x(i + 1).toFixed(1)},${y(v).toFixed(1)}`).join('');
+      svg.append(svgEl('path', { class: 'line ' + L0.cls, d: path(S) }));
+      svg.append(svgEl('path', { class: 'line ' + L1.cls, d: path(A) }));
+
+      // Direct labels where the two lines are furthest apart: the higher line labelled above, the lower below.
+      const common = Math.min(A.length, S.length);
+      let at = 0, best = -1;
+      for (let i = 0; i < common; i++) { const d = Math.abs(S[i] - A[i]); if (d > best + 1e-9) { best = d; at = i; } }
+      if (best < (max - yMin) * 0.01) at = Math.round(common * 0.15);
+      const lx = x(at + 1);
+      const anchor = lx < m.l + 70 ? 'start' : lx > W - m.r - 70 ? 'end' : 'middle';
+      const sHigher = S[at] >= A[at];
+      const lab = (text, yy) => {
+        const tx = svgEl('text', { class: 'dlabel', x: lx, y: yy, 'text-anchor': anchor });
+        tx.textContent = text;
+        svg.append(tx);
+      };
+      const hi = Math.min(y(S[at]), y(A[at])), lo = Math.max(y(S[at]), y(A[at]));
+      lab(sHigher ? L0.label : L1.label, Math.max(m.t + 10, hi - 8));
+      lab(sHigher ? L1.label : L0.label, Math.min(m.t + ph - 6, lo + 18));
+
+      // Hover layer: crosshair + a dot on each line
+      const cross = svgEl('line', { class: 'cross', y1: m.t, y2: m.t + ph, x1: 0, x2: 0, visibility: 'hidden' });
+      const dotA = svgEl('circle', { r: 4, fill: L1.color, stroke: 'var(--surface)', 'stroke-width': 2, visibility: 'hidden' });
+      const dotS = svgEl('circle', { r: 4, fill: L0.color, stroke: 'var(--surface)', 'stroke-width': 2, visibility: 'hidden' });
+      svg.append(cross, dotA, dotS);
+
+      chartEl.insertBefore(svg, tipEl);
+      cs = { o, keys: [keyOf(L0), keyOf(L1)], A, S, N, x, y, m, ph, W, cross, dotA, dotS, active: -1 };
+
+      svg.addEventListener('pointermove', e => {
+        const r = svg.getBoundingClientRect();
+        const px = (e.clientX - r.left) * (W / r.width);
+        if (px < m.l - 6 || px > W - m.r + 6) { hideTip(); return; }
+        const k = Math.min(N, Math.max(1, Math.round((px - m.l) / pw * (N - 1)) + 1));
+        showTip(k);
+      });
+      svg.addEventListener('pointerleave', hideTip);
+      svg.addEventListener('focus', () => showTip(cs.active > 0 ? cs.active : 1));
+      svg.addEventListener('blur', hideTip);
+      svg.addEventListener('keydown', e => {
+        let k = cs.active > 0 ? cs.active : 1;
+        if (e.key === 'ArrowRight') k++;
+        else if (e.key === 'ArrowLeft') k--;
+        else if (e.key === 'PageUp') k += 12;
+        else if (e.key === 'PageDown') k -= 12;
+        else if (e.key === 'Home') k = 1;
+        else if (e.key === 'End') k = cs.N;
+        else if (e.key === 'Escape') { hideTip(); return; }
+        else return;
+        e.preventDefault();
+        showTip(Math.min(cs.N, Math.max(1, k)));
+      });
+    }
+
+    function showTip(k) {
+      if (!cs) return;
+      cs.active = k;
+      const { o } = cs;
+      const a = cs.A[k - 1], s = cs.S[k - 1];
+      const cx = cs.x(k);
+      cs.cross.setAttribute('x1', cx); cs.cross.setAttribute('x2', cx);
+      cs.cross.setAttribute('visibility', 'visible');
+      const dot = (el, v) => {
+        if (v === undefined) { el.setAttribute('visibility', 'hidden'); return; }
+        el.setAttribute('cx', cx); el.setAttribute('cy', cs.y(v));
+        el.setAttribute('visibility', 'visible');
+      };
+      dot(cs.dotA, a);
+      dot(cs.dotS, s);
+
+      tipEl.textContent = '';
+      const title = document.createElement('div');
+      title.className = 't';
+      title.textContent = T(`חודש ${k} · ${yearOf(k)}`, `Month ${k} · ${yearOf(k)}`);
+      tipEl.append(title);
+      const row = (value, label, key, cls) => {
+        const r = document.createElement('div');
+        r.className = 'row' + (cls ? ' ' + cls : '');
+        const b = document.createElement('b');
+        b.textContent = value;
+        const sp = document.createElement('span');
+        if (key) {
+          const i = document.createElement('i');
+          i.className = 'key';
+          i.style.background = key;
+          sp.append(i);
+        }
+        sp.append(document.createTextNode(label));
+        r.append(b, sp);
+        tipEl.append(r);
+      };
+      const ended = T('ההלוואה נגמרה', 'Loan ended');
+      row(s === undefined ? ended : o.money(s), o.lines[0].label, cs.keys[0]);
+      row(a === undefined ? ended : o.money(a), o.lines[1].label, cs.keys[1]);
+      row(o.diff(s || 0, a || 0), T('הפרש', 'Difference'), null, 'total');
+      const extra = o.extra && o.extra(k);
+      if (extra) row(extra[0], extra[1], null, 'sep');
+
+      tipEl.classList.add('show');
+      const tw = tipEl.offsetWidth, th = tipEl.offsetHeight;
+      let left = cx + 14;
+      if (left + tw > cs.W) left = cx - 14 - tw;
+      left = Math.max(0, left);
+      const ys = [a, s].filter(v => v !== undefined).map(cs.y);
+      const top = Math.max(0, Math.min(Math.min(...ys) - th / 2, cs.m.t + cs.ph - th));
+      tipEl.style.transform = `translate(${left}px, ${top}px)`;
+    }
+
+    function hideTip() {
+      tipEl.classList.remove('show');
+      if (!cs) return;
+      for (const el of [cs.cross, cs.dotA, cs.dotS]) el.setAttribute('visibility', 'hidden');
+    }
+
+    let raf = 0, lastWidth = 0;
+    new ResizeObserver(() => {
+      const w = chartEl.clientWidth;
+      if (w === lastWidth) return;
+      lastWidth = w;
+      cancelAnimationFrame(raf);
+      raf = requestAnimationFrame(() => redraw());
+    }).observe(chartEl);
+
+    return { clear, draw };
+  }
+
   // ----- What-if chart: two lines, the scenario in the accent and the current mix in de-emphasis gray -----
   const wiChartEl = $('#wi-chart');
-  const wiTipEl = $('#wi-tip');
-  let wiCs = null;
+  const wiChart = lineChart(wiChartEl, $('#wi-tip'), $('#wi-legend'), () => renderWiChart());
 
   function renderWiChart() {
-    const old = wiChartEl.querySelector('svg');
-    if (old) old.remove();
-    wiHideTip();
-    wiCs = null;
+    wiChart.clear();
     const s = wiLast;
     if (!s || !current || $('#tab-whatif').hidden || !wiChartEl.clientWidth) return;
 
@@ -1989,217 +2329,26 @@
     const pick = x => isBal ? x.balance : x.payment;
     const A = current.mix.map(pick);  // current mix
     const S = s.mix.map(pick);        // scenario
-    const N = Math.max(A.length, S.length);
     const money = isBal ? ils : ils2;
 
-    // Legend
-    const legend = $('#wi-legend');
-    legend.textContent = '';
-    for (const [label, color, dash] of [[T('התרחיש', 'Scenario'), 'var(--s1)', false], [T('המצב הנוכחי', 'Today'), 'var(--wi-base)', true]]) {
-      const li = document.createElement('li');
-      const sw = document.createElement('i');
-      sw.className = 'ln' + (dash ? ' dash' : '');
-      sw.style.borderTopColor = color;
-      li.append(sw, document.createTextNode(label));
-      legend.append(li);
-    }
-
-    const W = Math.max(280, wiChartEl.clientWidth), H = 300;
-    // Payments stay in a narrow band, so a line chart starts near the data rather than at 0 to show the gap.
-    const hiV = Math.max(...A, ...S), loV = Math.min(...A, ...S);
-    let yMin = 0, step, max;
-    if (!isBal && loV > hiV * 0.4) {
-      step = niceScale(hiV - loV, 4).step;
-      yMin = Math.floor(loV / step) * step;
-      max = Math.max(yMin + step, Math.ceil(hiV / step - 1e-9) * step);
-    } else ({ step, max } = niceScale(hiV, 5));
-    const ticks = [];
-    for (let v = yMin; v <= max + 1e-6; v += step) ticks.push(v);
-    const ml = Math.max(44, 14 + Math.max(...ticks.map(v => fmtNum.format(v).length)) * 7);
-    const m = { t: 10, r: 14, b: 28, l: ml };
-    const pw = W - m.l - m.r;
-    const x = k => m.l + (N === 1 ? pw / 2 : (k - 1) / (N - 1) * pw);
-
-    // Change markers: a label row above the plot; labels that would collide go to a second row.
-    const marks = s.events.filter(e => e.k >= 1 && e.k <= N).map(e => ({ ...e, px: x(Math.max(1, e.k - 0.5)) })).sort((p, q) => p.px - q.px);
-    const ends = [];
-    for (const mk2 of marks) {
-      const w = mk2.label.length * 6.4 + 10;
-      let row = ends.findIndex(end => mk2.px - w / 2 > end);
-      if (row < 0) { row = ends.length; ends.push(-Infinity); }
-      ends[row] = mk2.px + w / 2;
-      mk2.row = row;
-      mk2.w = w;
-    }
-    m.t = 10 + ends.length * 16;
-    const ph = H - m.t - m.b;
-    const y = v => m.t + ph - ((v - yMin) / (max - yMin)) * ph;
-
-    const svg = svgEl('svg', { viewBox: `0 0 ${W} ${H}`, width: W, height: H, tabindex: '0', role: 'img' });
-    svg.setAttribute('aria-label',
-      T(`גרף קווי: ${isBal ? 'יתרה לסילוק' : 'החזר חודשי'} לפי חודש, התרחיש מול המצב הנוכחי. ` +
-      `מקסימום בתרחיש ${money(Math.max(...S))}, היום ${money(Math.max(...A))}. ` +
-      'אפשר לעבור בין החודשים עם החיצים. הנתונים המלאים מופיעים בטבלת ההשוואה.',
-      `Line chart: ${isBal ? 'balance' : 'monthly payment'} by month, scenario vs. today. ` +
-      `Scenario maximum ${money(Math.max(...S))}, today ${money(Math.max(...A))}. ` +
-      'Use the arrow keys to move between months. The full data is in the comparison table.'));
-
-    const grid = svgEl('g', { class: 'grid' });
-    for (const v of ticks) if (v > yMin) grid.append(svgEl('line', { x1: m.l, x2: W - m.r, y1: y(v), y2: y(v) }));
-    svg.append(grid);
-    for (const v of ticks) {
-      const tx = svgEl('text', { x: m.l - 8, y: y(v), 'text-anchor': 'end', 'dominant-baseline': 'middle' });
-      tx.textContent = fmtNum.format(v);
-      svg.append(tx);
-    }
-    svg.append(svgEl('line', { class: 'baseline', x1: m.l, x2: W - m.r, y1: m.t + ph, y2: m.t + ph }));
-
-    // X labels: years
-    const years = Math.ceil(N / 12);
-    const every = [1, 2, 5, 10].find(e => pw / years * e >= 26) || 10;
-    for (let yr = 1; yr <= years; yr++) {
-      if (yr !== 1 && yr % every !== 0) continue;
-      const tx = svgEl('text', { x: x(Math.min(N, (yr - 1) * 12 + 1)), y: H - 8, 'text-anchor': 'middle' });
-      tx.textContent = yr;
-      svg.append(tx);
-    }
-
-    // Markers
-    for (const mk2 of marks) {
-      svg.append(svgEl('line', { class: 'marker', x1: mk2.px, x2: mk2.px, y1: m.t - 2, y2: m.t + ph }));
-      const half = mk2.w / 2;
-      const cx = Math.min(W - half, Math.max(half, mk2.px));
-      const tx = svgEl('text', { class: 'mlabel rtl', x: cx, y: 12 + mk2.row * 16, 'text-anchor': 'middle' });
-      tx.textContent = mk2.label;
-      svg.append(tx);
-    }
-
-    // Lines: the scenario first, then the dashed current line on top, so both stay visible where they coincide.
-    const path = arr => arr.map((v, i) => `${i ? 'L' : 'M'}${x(i + 1).toFixed(1)},${y(v).toFixed(1)}`).join('');
-    svg.append(svgEl('path', { class: 'line scen', d: path(S) }));
-    svg.append(svgEl('path', { class: 'line base', d: path(A) }));
-
-    // Direct labels where the two lines are furthest apart: the higher line labelled above, the lower below.
-    const common = Math.min(A.length, S.length);
-    let at = 0, best = -1;
-    for (let i = 0; i < common; i++) { const d = Math.abs(S[i] - A[i]); if (d > best + 1e-9) { best = d; at = i; } }
-    if (best < (max - yMin) * 0.01) at = Math.round(common * 0.15);
-    const lx = x(at + 1);
-    const anchor = lx < m.l + 70 ? 'start' : lx > W - m.r - 70 ? 'end' : 'middle';
-    const sHigher = S[at] >= A[at];
-    const lab = (text, yy) => {
-      const tx = svgEl('text', { class: 'dlabel', x: lx, y: yy, 'text-anchor': anchor });
-      tx.textContent = text;
-      svg.append(tx);
-    };
-    const hi = Math.min(y(S[at]), y(A[at])), lo = Math.max(y(S[at]), y(A[at]));
-    lab(sHigher ? T('התרחיש', 'Scenario') : T('המצב הנוכחי', 'Today'), Math.max(m.t + 10, hi - 8));
-    lab(sHigher ? T('המצב הנוכחי', 'Today') : T('התרחיש', 'Scenario'), Math.min(m.t + ph - 6, lo + 18));
-
-    // Hover layer: crosshair + a dot on each line
-    const cross = svgEl('line', { class: 'cross', y1: m.t, y2: m.t + ph, x1: 0, x2: 0, visibility: 'hidden' });
-    const dotA = svgEl('circle', { r: 4, fill: 'var(--wi-base)', stroke: 'var(--surface)', 'stroke-width': 2, visibility: 'hidden' });
-    const dotS = svgEl('circle', { r: 4, fill: 'var(--s1)', stroke: 'var(--surface)', 'stroke-width': 2, visibility: 'hidden' });
-    svg.append(cross, dotA, dotS);
-
-    wiChartEl.insertBefore(svg, wiTipEl);
-    wiCs = { svg, A, S, N, x, y, m, ph, W, money, cross, dotA, dotS, extraAt: s.extraAt, isBal, active: -1 };
-
-    svg.addEventListener('pointermove', e => {
-      const r = svg.getBoundingClientRect();
-      const px = (e.clientX - r.left) * (W / r.width);
-      if (px < m.l - 6 || px > W - m.r + 6) { wiHideTip(); return; }
-      const k = Math.min(N, Math.max(1, Math.round((px - m.l) / pw * (N - 1)) + 1));
-      wiShowTip(k);
-    });
-    svg.addEventListener('pointerleave', wiHideTip);
-    svg.addEventListener('focus', () => wiShowTip(wiCs.active > 0 ? wiCs.active : 1));
-    svg.addEventListener('blur', wiHideTip);
-    svg.addEventListener('keydown', e => {
-      const cs = wiCs;
-      let k = cs.active > 0 ? cs.active : 1;
-      if (e.key === 'ArrowRight') k++;
-      else if (e.key === 'ArrowLeft') k--;
-      else if (e.key === 'PageUp') k += 12;
-      else if (e.key === 'PageDown') k -= 12;
-      else if (e.key === 'Home') k = 1;
-      else if (e.key === 'End') k = cs.N;
-      else if (e.key === 'Escape') { wiHideTip(); return; }
-      else return;
-      e.preventDefault();
-      wiShowTip(Math.min(cs.N, Math.max(1, k)));
+    wiChart.draw({
+      lines: [
+        { values: S, label: T('התרחיש', 'Scenario'), color: 'var(--s1)', cls: 'scen' },
+        { values: A, label: T('המצב הנוכחי', 'Today'), color: 'var(--wi-base)', cls: 'base', dash: true },
+      ],
+      money,
+      zoom: !isBal,
+      events: s.events,
+      aria: T(`גרף קווי: ${isBal ? 'יתרה לסילוק' : 'החזר חודשי'} לפי חודש, התרחיש מול המצב הנוכחי. ` +
+        `מקסימום בתרחיש ${money(Math.max(...S))}, היום ${money(Math.max(...A))}. ` +
+        'אפשר לעבור בין החודשים עם החיצים. הנתונים המלאים מופיעים בטבלת ההשוואה.',
+        `Line chart: ${isBal ? 'balance' : 'monthly payment'} by month, scenario vs. today. ` +
+        `Scenario maximum ${money(Math.max(...S))}, today ${money(Math.max(...A))}. ` +
+        'Use the arrow keys to move between months. The full data is in the comparison table.'),
+      diff: (v0, v1) => diffText(v0 - v1, money),
+      extra: k => { const e = s.extraAt.get(k); return e ? [ils(e), T('פירעון מוקדם', 'Early repayment')] : null; },
     });
   }
-
-  function wiShowTip(k) {
-    const cs = wiCs;
-    if (!cs) return;
-    cs.active = k;
-    const a = cs.A[k - 1], s = cs.S[k - 1];
-    const cx = cs.x(k);
-    cs.cross.setAttribute('x1', cx); cs.cross.setAttribute('x2', cx);
-    cs.cross.setAttribute('visibility', 'visible');
-    const dot = (el, v) => {
-      if (v === undefined) { el.setAttribute('visibility', 'hidden'); return; }
-      el.setAttribute('cx', cx); el.setAttribute('cy', cs.y(v));
-      el.setAttribute('visibility', 'visible');
-    };
-    dot(cs.dotA, a);
-    dot(cs.dotS, s);
-
-    wiTipEl.textContent = '';
-    const title = document.createElement('div');
-    title.className = 't';
-    title.textContent = T(`חודש ${k} · ${yearOf(k)}`, `Month ${k} · ${yearOf(k)}`);
-    wiTipEl.append(title);
-    const row = (value, label, key, cls) => {
-      const r = document.createElement('div');
-      r.className = 'row' + (cls ? ' ' + cls : '');
-      const b = document.createElement('b');
-      b.textContent = value;
-      const sp = document.createElement('span');
-      if (key) {
-        const i = document.createElement('i');
-        i.className = 'key';
-        i.style.background = key;
-        sp.append(i);
-      }
-      sp.append(document.createTextNode(label));
-      r.append(b, sp);
-      wiTipEl.append(r);
-    };
-    const ended = T('ההלוואה נגמרה', 'Loan ended');
-    row(s === undefined ? ended : cs.money(s), T('התרחיש', 'Scenario'), 'var(--s1)');
-    row(a === undefined ? ended : cs.money(a), T('המצב הנוכחי', 'Today'), 'repeating-linear-gradient(90deg, var(--wi-base) 0 3px, transparent 3px 5px)');
-    row(diffText((s || 0) - (a || 0), cs.money), T('הפרש', 'Difference'), null, 'total');
-    const extra = cs.extraAt.get(k);
-    if (extra) row(ils(extra), T('פירעון מוקדם', 'Early repayment'), null, 'sep');
-
-    wiTipEl.classList.add('show');
-    const tw = wiTipEl.offsetWidth, th = wiTipEl.offsetHeight;
-    let left = cx + 14;
-    if (left + tw > cs.W) left = cx - 14 - tw;
-    left = Math.max(0, left);
-    const ys = [a, s].filter(v => v !== undefined).map(cs.y);
-    const top = Math.max(0, Math.min(Math.min(...ys) - th / 2, cs.m.t + cs.ph - th));
-    wiTipEl.style.transform = `translate(${left}px, ${top}px)`;
-  }
-
-  function wiHideTip() {
-    wiTipEl.classList.remove('show');
-    const cs = wiCs;
-    if (!cs) return;
-    for (const el of [cs.cross, cs.dotA, cs.dotS]) el.setAttribute('visibility', 'hidden');
-  }
-
-  let wiRaf = 0, wiLastWidth = 0;
-  new ResizeObserver(() => {
-    const w = wiChartEl.clientWidth;
-    if (w === wiLastWidth) return;
-    wiLastWidth = w;
-    cancelAnimationFrame(wiRaf);
-    wiRaf = requestAnimationFrame(renderWiChart);
-  }).observe(wiChartEl);
 
   // ----- What-if events -----
   function onWiField(el) {
@@ -2234,11 +2383,347 @@
     r.addEventListener('change', () => { if (r.checked) { wi.view = r.value; saveWi(); renderWiChart(); } });
   }
 
+  // ---------- Compare two offers (third tab) ----------
+  // Both offers use the mix on the first tab (`current`): the same tracks, amounts, terms, methods and CPI.
+  // Each offer has its own rate on every track and optional one-off costs. The first tab never changes;
+  // the offers have their own saved state.
+  const OF_STORE = 'mortgage-calc:compare:v1';
+  const OFFER_NAMES = ['הצעה א', 'הצעה ב'];
+  const OFFER_NAMES_EN = ['Offer A', 'Offer B'];
+  const MAX_FEE = 1e7;
+  // rates[offer][track index] = { type, rate }: the type tells when a track was changed to another type.
+  const ofDefaults = () => ({ names: [...OFFER_NAMES], rates: [[], []], fees: [NaN, NaN], view: 'payment' });
+
+  function loadOf() {
+    const d = ofDefaults();
+    try {
+      const s = JSON.parse(localStorage.getItem(OF_STORE));
+      if (!s || typeof s !== 'object') return d;
+      const arr = v => Array.isArray(v) ? v : [];
+      return {
+        names: d.names.map((def, o) => typeof arr(s.names)[o] === 'string' ? arr(s.names)[o].slice(0, MAX_NAME) : def),
+        rates: [0, 1].map(o => arr(arr(s.rates)[o]).slice(0, MAX_TRACKS)
+          .map(x => x && typeof x === 'object' && TRACKS[x.type] ? { type: x.type, rate: num(x.rate) } : null)),
+        fees: [0, 1].map(o => num(arr(s.fees)[o])),
+        view: s.view === 'paid' ? 'paid' : 'payment',
+      };
+    } catch { return d; }
+  }
+  function saveOf() { try { localStorage.setItem(OF_STORE, JSON.stringify(offers)); } catch { /* private mode */ } }
+  let offers = loadOf();
+
+  // A default name (in either language) is shown in the current language; a typed name is kept as typed.
+  const isDefaultOffer = (v, o) => v === OFFER_NAMES[o] || v === OFFER_NAMES_EN[o];
+  const ofName = o => { const v = (offers.names[o] || '').trim(); return !v || isDefaultOffer(v, o) ? T(OFFER_NAMES[o], OFFER_NAMES_EN[o]) : v; };
+  // The name inside a sentence: isolated, so a Hebrew name in English text (or the reverse) keeps the word order.
+  const ofIso = o => `\u2068${ofName(o)}\u2069`;
+  const okFee = v => Number.isNaN(v) || (v >= 0 && v <= MAX_FEE); // empty is fine: no one-off costs
+  const feeOf = v => Number.isFinite(v) ? v : 0;
+  const ratePct = v => `${fmtRate.format(v)}%`;
+
+  // Which value is lower: 0 (the first offer), 1 (the second) or -1 when they are the same, within eps.
+  const lowerOf = (a, b, eps) => Math.abs(a - b) < eps ? -1 : a < b ? 0 : 1;
+  // Names the lower offer, e.g. "Offer B: ₪1,234 less", so the direction never relies on color.
+  function lessText(a, b, f, eps) {
+    const w = lowerOf(a, b, eps), d = f(Math.abs(a - b));
+    return w < 0 ? T('ללא הפרש', 'No difference') : T(`${ofIso(w)}: ${d} פחות`, `${ofIso(w)}: ${d} less`);
+  }
+
+  // A new track, or one changed to another type, starts at the Calculator's rate in both offers.
+  function seedOffers() {
+    let changed = false;
+    for (const r of offers.rates) {
+      for (const { i, t } of current.valid) {
+        if (!r[i] || r[i].type !== t.type) { r[i] = { type: t.type, rate: t.rate }; changed = true; }
+      }
+      if (r.length > state.tracks.length) { r.length = state.tracks.length; changed = true; }
+    }
+    if (changed) saveOf();
+  }
+
+  // Called when a track is removed on the first tab, so the tracks after it keep their rates.
+  function offersTrackRemoved(i) {
+    for (const r of offers.rates) r.splice(i, 1);
+    saveOf();
+  }
+
+  // ----- Compare inputs -----
+  const ofGridEl = $('#of-grid');
+  const ofTracksEl = $('#of-tracks');
+  let ofSig = '';
+
+  function renderOfInputs() {
+    for (const o of [0, 1]) {
+      const v = offers.names[o];
+      $(`[data-o="name"][data-of="${o}"]`).value = isDefaultOffer(v.trim(), o) ? T(OFFER_NAMES[o], OFFER_NAMES_EN[o]) : v;
+      const f = offers.fees[o];
+      $(`[data-o="fee"][data-of="${o}"]`).value = Number.isFinite(f) ? n0(f) : '';
+    }
+    for (const r of document.querySelectorAll('input[name="of-view"]')) r.checked = r.value === offers.view;
+  }
+
+  // One row per track: what it is, then a rate box for each offer. Rebuilt only when the mix or the language changes,
+  // so typing a rate never loses the caret.
+  function renderOfRows() {
+    const sig = JSON.stringify([lang, current.valid.map(({ i, t }) => [i, t.type, t.amount, t.method, t.months, t.rate])]);
+    if (sig !== ofSig) {
+      ofSig = sig;
+      ofTracksEl.textContent = '';
+      for (const { i, t } of current.valid) {
+        const row = document.createElement('div');
+        row.className = 'of-row';
+        const cell = document.createElement('div');
+        const name = document.createElement('span');
+        name.className = 'of-tname';
+        name.textContent = `${i + 1}. ${trackName(t.type)}`;
+        const meta = document.createElement('span');
+        meta.className = 'of-tmeta';
+        meta.textContent = [ils(t.amount), methodName(t.method), termLabel(t.months),
+          T(`במחשבון ${ratePct(t.rate)}`, `Calculator: ${ratePct(t.rate)}`)].join(' · ');
+        cell.append(name, meta);
+        row.append(cell);
+        for (const o of [0, 1]) {
+          const inp = document.createElement('input');
+          Object.assign(inp, { type: 'number', min: 0, max: 30, step: 0.05, inputMode: 'decimal' });
+          Object.assign(inp.dataset, { o: 'rate', of: o, i });
+          const r = offers.rates[o][i].rate;
+          inp.value = Number.isFinite(r) ? r : '';
+          row.append(inp);
+        }
+        ofTracksEl.append(row);
+      }
+    }
+    // Labels follow the offer names, which can change at any time.
+    for (const inp of ofGridEl.querySelectorAll('input[data-o="rate"]')) {
+      const o = +inp.dataset.of, i = +inp.dataset.i;
+      const type = state.tracks[i].type;
+      inp.setAttribute('aria-label', T(`${ofIso(o)}: ריבית במסלול ${i + 1}, ${trackName(type)} (%)`, `${ofIso(o)}: rate on track ${i + 1}, ${trackName(type)} (%)`));
+    }
+    for (const inp of ofGridEl.querySelectorAll('input[data-o="fee"]')) {
+      inp.setAttribute('aria-label', T(`${ofIso(+inp.dataset.of)}: עלויות חד־פעמיות (₪)`, `${ofIso(+inp.dataset.of)}: one-off costs (₪)`));
+    }
+  }
+
+  // Marks the fields to fix; returns whether both offers can be calculated.
+  function markOf() {
+    let badRate = false, badFee = false;
+    for (const inp of ofGridEl.querySelectorAll('input[data-o="rate"]')) {
+      const good = okRate(offers.rates[+inp.dataset.of][+inp.dataset.i].rate);
+      inp.setAttribute('aria-invalid', String(!good));
+      if (!good) badRate = true;
+    }
+    for (const inp of ofGridEl.querySelectorAll('input[data-o="fee"]')) {
+      const good = okFee(offers.fees[+inp.dataset.of]);
+      inp.setAttribute('aria-invalid', String(!good));
+      if (!good) badFee = true;
+    }
+    const why = [];
+    if (badRate) why.push(T('ריבית בין 0 ל-30%', 'a rate from 0 to 30%'));
+    if (badFee) why.push(T(`עלויות חד־פעמיות עד ${ils(MAX_FEE)}`, `one-off costs up to ${ils(MAX_FEE)}`));
+    $('#of-warn').textContent = why.length
+      ? T(`כדי לראות את ההשוואה, יש לתקן את השדות המסומנים: ${why.join(', ')}.`, `To see the comparison, fix the marked fields: ${why.join(', ')}.`) : '';
+    return !why.length;
+  }
+
+  // Both offers, each with the same tracks as the mix and its own rates.
+  function computeOffers() {
+    const { valid, totalAmount } = current;
+    return [0, 1].map(o => {
+      const tracks = valid.map(v => {
+        const rate = offers.rates[o][v.i].rate;
+        // At the Calculator's rate the schedule is the one already calculated.
+        const rows = rate === v.t.rate ? v.rows : amortize({ ...v.t, rate }, state.cpi);
+        return { i: v.i, t: v.t, rate, rows, sum: summarize(rows) };
+      });
+      const mix = combine(tracks.map(x => x.rows));
+      const sum = summarize(mix);
+      const fee = feeOf(offers.fees[o]);
+      const avgRate = tracks.reduce((a, x) => a + x.t.amount * x.rate, 0) / totalAmount;
+      return { tracks, mix, sum, fee, cost: sum.total + fee, avgRate };
+    });
+  }
+
+  // ----- Compare results -----
+  let ofLast = null;
+
+  function renderCompare() {
+    const has = !!current;
+    $('#of-empty').hidden = has;
+    for (const id of ['#of-base', '#of-grid', '#of-reset']) $(id).hidden = !has;
+    ofLast = null;
+    if (has) {
+      seedOffers();
+      renderOfRows();
+      renderMixBase($('#of-base'), false);
+      if (markOf()) ofLast = computeOffers();
+    } else $('#of-warn').textContent = '';
+    $('#of-res-card').hidden = !ofLast;
+    $('#of-chart-card').hidden = !ofLast;
+    if (ofLast) {
+      renderOfCompare(ofLast);
+      renderOfTracks(ofLast);
+    }
+    renderOfChart();
+  }
+
+  function renderOfCompare([A, B]) {
+    const anyFee = A.fee > 0 || B.fee > 0;
+    const vs = (a, b, f) => T(`${f(Math.min(a, b))} מול ${f(Math.max(a, b))}`, `${f(Math.min(a, b))} vs. ${f(Math.max(a, b))}`);
+
+    const w = lowerOf(A.cost, B.cost, 0.5);
+    $('#of-save').textContent = ils(Math.abs(A.cost - B.cost));
+    $('#of-save-note').textContent = w < 0
+      ? T('לשתי ההצעות אותה עלות כוללת', 'Both offers cost the same in total')
+      : T(`הזולה יותר: ${ofIso(w)} · ${vs(A.cost, B.cost, ils)}`, `Cheaper: ${ofIso(w)} · ${vs(A.cost, B.cost, ils)}`) +
+        (anyFee ? T(', כולל העלויות החד־פעמיות', ', including one-off costs') : '');
+    const f = lowerOf(A.sum.first, B.sum.first, 0.005);
+    $('#of-first').textContent = ils2(Math.abs(A.sum.first - B.sum.first));
+    $('#of-first-note').textContent = f < 0
+      ? T('אותו החזר ראשון בשתי ההצעות', 'The same first payment in both offers')
+      : T(`נמוך יותר: ${ofIso(f)} · ${vs(A.sum.first, B.sum.first, ils2)}`, `Lower: ${ofIso(f)} · ${vs(A.sum.first, B.sum.first, ils2)}`);
+
+    $('#of-h0').textContent = ofName(0);
+    $('#of-h1').textContent = ofName(1);
+    const amount = current.totalAmount;
+    const rows = [
+      { label: T('ריבית משוקללת (לפי הסכום בכל מסלול)', 'Weighted average rate (by amount)'), a: A.avgRate, b: B.avgRate, f: ratePct },
+      { label: T('החזר חודשי ראשון', 'First monthly payment'), a: A.sum.first, b: B.sum.first, f: ils2 },
+      { label: T('החזר חודשי מקסימלי', 'Highest monthly payment'), a: A.sum.max, b: B.sum.max, f: ils2,
+        aNote: T(`חודש ${A.sum.maxAt + 1}`, `month ${A.sum.maxAt + 1}`), bNote: T(`חודש ${B.sum.maxAt + 1}`, `month ${B.sum.maxAt + 1}`) },
+      { label: T('סך תשלומי ריבית', 'Total interest'), a: A.sum.interest, b: B.sum.interest, f: ils, eps: 0.5 },
+    ];
+    if (A.sum.linkage > 0.5 || B.sum.linkage > 0.5) rows.push({ label: T('סך הפרשי הצמדה', 'Total CPI linkage'), a: A.sum.linkage, b: B.sum.linkage, f: ils, eps: 0.5 });
+    rows.push({ label: T('סך כל ההחזרים', 'Total repaid'), a: A.sum.total, b: B.sum.total, f: ils, eps: 0.5 });
+    if (anyFee) {
+      rows.push({ label: T('עלויות חד־פעמיות', 'One-off costs'), a: A.fee, b: B.fee, f: ils, eps: 0.5 });
+      rows.push({ label: T('סך העלות (החזרים ועלויות)', 'Total cost (payments and costs)'), a: A.cost, b: B.cost, f: ils, eps: 0.5 });
+    }
+    rows.push({ label: anyFee ? T('עלות לכל ₪1 שנלווה', 'Cost per ₪1 borrowed') : T('החזר לכל ₪1 שנלווה', 'Repaid per ₪1 borrowed'),
+      a: A.cost / amount, b: B.cost / amount, f: v => T(`${n2(v)} ₪`, `₪${n2(v)}`) });
+    if (splitActive()) {
+      [0, 1].forEach(i => rows.push({ label: T(`החזר מקסימלי: ${nm(i)}`, `Highest payment: ${nm(i)}`), a: splitPair(A.sum.max, 2)[i], b: splitPair(B.sum.max, 2)[i], f: ils2 }));
+    }
+
+    const body = $('#of-cmp-rows');
+    body.textContent = '';
+    for (const r of rows) {
+      const eps = r.eps || 0.005;
+      const lo = lowerOf(r.a, r.b, eps);
+      const tr = document.createElement('tr');
+      const th = document.createElement('th');
+      th.scope = 'row';
+      th.textContent = r.label;
+      tr.append(
+        th,
+        tdl(r.f(r.a) + (r.aNote ? ` (${r.aNote})` : ''), lo === 0 ? 'num best' : 'num', ofName(0)),
+        tdl(r.f(r.b) + (r.bNote ? ` (${r.bNote})` : ''), lo === 1 ? 'num best' : 'num', ofName(1)),
+        tdl(lessText(r.a, r.b, r.f, eps), lo < 0 ? 'num same' : 'num diff', T('הפרש', 'Difference')),
+      );
+      body.append(tr);
+    }
+  }
+
+  function renderOfTracks([A, B]) {
+    const heads = { r: [T('ריבית: ', 'Rate: '), ratePct], t: [T('סך החזר: ', 'Total repaid: '), n0] };
+    for (const o of [0, 1]) {
+      $(`#of-th-r${o}`).textContent = heads.r[0] + ofIso(o);
+      $(`#of-th-t${o}`).textContent = heads.t[0] + ofIso(o);
+    }
+    const body = $('#of-track-rows');
+    body.textContent = '';
+    A.tracks.forEach((a, k) => {
+      const b = B.tracks[k];
+      const cell = (key, o, eps) => {
+        const v = [a, b].map(x => key === 'r' ? x.rate : x.sum.total);
+        return tdl(heads[key][1](v[o]), lowerOf(v[0], v[1], eps) === o ? 'num best' : 'num', heads[key][0] + ofIso(o));
+      };
+      const lo = lowerOf(a.sum.total, b.sum.total, 0.5);
+      const tr = document.createElement('tr');
+      tr.append(
+        td(`${a.i + 1}. ${trackName(a.t.type)}`),
+        cell('r', 0, 0.005), cell('r', 1, 0.005), cell('t', 0, 0.5), cell('t', 1, 0.5),
+        tdl(lessText(a.sum.total, b.sum.total, ils, 0.5), lo < 0 ? 'num same' : 'num diff', T('הפרש', 'Difference')),
+      );
+      body.append(tr);
+    });
+  }
+
+  // ----- Compare chart: the first offer solid blue, the second dashed orange, both named on the chart -----
+  const ofChartEl = $('#of-chart');
+  const ofChart = lineChart(ofChartEl, $('#of-tip'), $('#of-legend'), () => renderOfChart());
+
+  function renderOfChart() {
+    ofChart.clear();
+    const s = ofLast;
+    if (!s || !current || $('#tab-compare').hidden || !ofChartEl.clientWidth) return;
+
+    const paid = offers.view === 'paid';
+    const anyFee = s.some(x => x.fee > 0);
+    $('#of-chart-sub').textContent = !paid
+      ? T('ההחזר החודשי, כל המסלולים יחד (₪). הציר האופקי: שנים.', 'Monthly payment, all tracks together (₪). Horizontal axis: years.')
+      : anyFee
+        ? T('כמה שולם עד סוף כל חודש, כולל העלויות החד־פעמיות (₪). הציר האופקי: שנים.', 'Amount paid by the end of each month, including one-off costs (₪). Horizontal axis: years.')
+        : T('כמה שולם עד סוף כל חודש (₪). הציר האופקי: שנים.', 'Amount paid by the end of each month (₪). Horizontal axis: years.');
+    // "Paid so far" starts from the one-off costs, paid up front.
+    const values = x => {
+      if (!paid) return x.mix.map(r => r.payment);
+      let acc = x.fee;
+      return x.mix.map(r => (acc += r.payment));
+    };
+    const [A, B] = s.map(values);
+    const money = paid ? ils : ils2;
+    const n = [ofIso(0), ofIso(1)];
+    const peak = paid
+      ? T(`בסוף התקופה: ${n[0]} ${money(A[A.length - 1])}, ${n[1]} ${money(B[B.length - 1])}. `, `At the end of the term: ${n[0]} ${money(A[A.length - 1])}, ${n[1]} ${money(B[B.length - 1])}. `)
+      : T(`מקסימום: ${n[0]} ${money(Math.max(...A))}, ${n[1]} ${money(Math.max(...B))}. `, `Maximum: ${n[0]} ${money(Math.max(...A))}, ${n[1]} ${money(Math.max(...B))}. `);
+
+    ofChart.draw({
+      lines: [
+        { values: A, label: ofName(0), color: 'var(--s1)', cls: 'of-a' },
+        { values: B, label: ofName(1), color: 'var(--s2)', cls: 'of-b', dash: true },
+      ],
+      money,
+      zoom: !paid,
+      aria: T(`גרף קווי: ${paid ? 'סך ששולם עד כה' : 'החזר חודשי'} לפי חודש, ${n[0]} מול ${n[1]}. ` + peak +
+        'אפשר לעבור בין החודשים עם החיצים. הנתונים המלאים מופיעים בטבלת ההשוואה.',
+        `Line chart: ${paid ? 'amount paid so far' : 'monthly payment'} by month, ${n[0]} vs. ${n[1]}. ` + peak +
+        'Use the arrow keys to move between months. The full data is in the comparison table.'),
+      diff: (v0, v1) => lessText(v0, v1, money, paid ? 0.5 : 0.005),
+    });
+  }
+
+  // ----- Compare events -----
+  ofGridEl.addEventListener('input', e => {
+    const el = e.target, k = el.dataset.o;
+    if (!k) return;
+    const o = +el.dataset.of;
+    if (k === 'name') offers.names[o] = el.value.slice(0, MAX_NAME);
+    else if (k === 'fee') offers.fees[o] = num(el.value.replace(/[^\d.]/g, ''));
+    else if (k === 'rate') offers.rates[o][+el.dataset.i].rate = num(el.value);
+    saveOf();
+    renderCompare();
+  });
+  ofGridEl.addEventListener('focusout', e => {
+    const el = e.target;
+    if (el.dataset.o !== 'fee') return;
+    const f = offers.fees[+el.dataset.of];
+    if (Number.isFinite(f)) el.value = n0(f);
+  });
+  $('#of-reset').addEventListener('click', () => {
+    offers.rates = [[], []];
+    ofSig = ''; // rebuild the rate boxes with the new values
+    saveOf();
+    renderCompare();
+  });
+  for (const r of document.querySelectorAll('input[name="of-view"]')) {
+    r.addEventListener('change', () => { if (r.checked) { offers.view = r.value; saveOf(); renderOfChart(); } });
+  }
+
   // ---------- Tabs ----------
-  // "#whatif" in the address opens the second tab, so it can be linked to and Back works.
+  // "#whatif" or "#compare" in the address opens that tab, so it can be linked to and Back works.
   const tabsEl = $('.tabs');
-  const TAB_ORDER = ['calc', 'whatif'];
-  const tabFromHash = () => location.hash === '#whatif' ? 'whatif' : 'calc';
+  const TAB_ORDER = ['calc', 'whatif', 'compare'];
+  const tabFromHash = () => { const h = location.hash.slice(1); return h !== 'calc' && TAB_ORDER.includes(h) ? h : 'calc'; };
   function showTab(name) {
     for (const id of TAB_ORDER) {
       const on = id === name;
@@ -2248,6 +2733,7 @@
       $(`#tab-${id}`).hidden = !on;
     }
     if (name === 'whatif') renderWhatIf();
+    if (name === 'compare') renderCompare();
   }
   function scrollToTabs() {
     const head = $('header');
@@ -2256,7 +2742,7 @@
   }
   function goTab(name) {
     if (tabFromHash() !== name) {
-      try { history.pushState(null, '', name === 'whatif' ? '#whatif' : location.href.split('#')[0]); }
+      try { history.pushState(null, '', name === 'calc' ? location.href.split('#')[0] : '#' + name); }
       catch { location.hash = name; }
     }
     showTab(name);
@@ -2269,7 +2755,10 @@
   tabsEl.addEventListener('keydown', e => {
     const i = TAB_ORDER.indexOf(tabFromHash());
     let next;
-    if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') next = (i + 1) % TAB_ORDER.length;
+    // The tabs run in reading order: right to left in Hebrew, so there the left arrow goes to the next tab.
+    const fwd = T('ArrowLeft', 'ArrowRight'), back = T('ArrowRight', 'ArrowLeft');
+    if (e.key === fwd) next = (i + 1) % TAB_ORDER.length;
+    else if (e.key === back) next = (i - 1 + TAB_ORDER.length) % TAB_ORDER.length;
     else if (e.key === 'Home') next = 0;
     else if (e.key === 'End') next = TAB_ORDER.length - 1;
     else return;
@@ -2300,6 +2789,7 @@
       "intro": "Build a mix of one or more tracks and get the monthly payment, the total interest and CPI linkage, and a full amortization schedule.",
       "tabCalc": "Calculator",
       "tabWhatif": "What if? Scenarios",
+      "tabCompare": "Compare offers",
       "mixTitle": "Mortgage mix",
       "mixSub": "Combine up to 6 tracks, each with its own amount, term and rate.",
       "cpiLabel": "Expected yearly CPI (%)",
@@ -2381,6 +2871,20 @@
       "colDiffTotal": "Difference in total",
       "wiChartTitle": "Over the term",
       "wiDisclaimer": "The scenario is for illustration only. It doesn't include early-repayment fees, insurance, or rate changes beyond what you set here.",
+      "ofTitle": "Compare offers",
+      "ofSub": "Compare two offers for the same mix: the same tracks, amounts, terms and repayment methods, each offer with its own rates. The mix on the Calculator tab doesn't change.",
+      "ofReset": "Copy rates from the Calculator",
+      "ofEmpty": "To compare offers, first enter a mix on the <a href=\"#calc\">Calculator</a> tab.",
+      "ofRatesHead": "Yearly rate (%) on each track",
+      "ofName0": "First offer's name",
+      "ofName1": "Second offer's name",
+      "ofFees": "One-off costs (₪)",
+      "ofFeesHint": "Optional: file opening, appraisal, advice. Added to the total cost.",
+      "ofResTitle": "Comparison results",
+      "ofSaveLabel": "Saving over the whole term",
+      "ofFirstLabel": "Difference in the first monthly payment",
+      "ofViewPaid": "Paid so far",
+      "ofDisclaimer": "The comparison is for illustration only. Both offers use the same CPI and assume the rates don't change over the term. It doesn't include insurance or early-repayment fees.",
       "removeBtn": "✕ Remove",
       "fType": "Track type",
       "fMethod": "Repayment method",
@@ -2442,6 +2946,7 @@
     renderTracks();
     renderSplitInputs();
     renderWiInputs();
+    renderOfInputs();
     update();
     langBtn.focus();
   });
@@ -2470,6 +2975,7 @@
   renderTracks();
   renderSplitInputs();
   renderWiInputs();
+  renderOfInputs();
   update();
   showTab(tabFromHash());
   countView();
