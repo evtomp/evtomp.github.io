@@ -2,7 +2,7 @@
 
 A simple mortgage calculator in Hebrew (RTL) and English, live at **https://www.utnet.info** (English: **https://www.utnet.info/?lang=en**).
 
-The whole site is one static `index.html` with inline CSS and JavaScript, so there's no build step and no dependencies. GitHub Pages serves it from the `main` branch, and `CNAME` points the custom domain at it.
+The site is one static `index.html` with inline CSS and JavaScript, so there's no build step and no dependencies. Two files are loaded only when someone downloads a PDF: `pdf.js` and the font in `fonts/`. GitHub Pages serves it from the `main` branch, and `CNAME` points the custom domain at it.
 
 ## Features
 
@@ -28,6 +28,16 @@ The whole site is one static `index.html` with inline CSS and JavaScript, so the
   - optional one-off costs (file opening, appraisal), added to the total cost.
 
   It shows how much the cheaper offer saves over the whole term and the difference in the first payment. A table compares the weighted average rate, first and highest payment, interest, linkage, total repaid and cost per ₪1, and names the lower offer on each row. A per-track table shows where the gap comes from, and a line chart shows the monthly payment or the amount paid so far.
+- "הדפסה" (Print) button on every tab: opens the browser's print window, where the open tab can be printed or saved as a PDF. The page has its own print layout:
+  - light colours even in dark mode, and a line with the tab name, the date and the site address;
+  - the results without the input forms (the summary already lists every track), and on "מה אם?" only the changes that are on;
+  - charts drawn for the paper's width, tables in full with their header on every page, and a caption saying which schedule is shown;
+  - the suggested file name is the calculator's name, the tab's name and the date. Ctrl+P gives the same result.
+- "הורדת PDF" (Download PDF) button on every tab: makes the PDF in the page and downloads it, without the print window. It shows the same print layout, with real text that can be selected, copied and searched, and vector charts.
+  - `pdf.js` writes the PDF itself, with no libraries. It lays the tab out in a hidden frame the width of an A4 page, with the print styles and the PDF's font, and draws each character where the browser put it, so Hebrew, English and the tables come out as laid out.
+  - The font is Noto Sans Hebrew Regular, cut down to Hebrew, Latin and the symbols the site uses (about 19 KB, SIL Open Font License, see `fonts/OFL.txt`). Bold text is drawn thicker. ▲ ▼ ← → are drawn as shapes.
+  - Pages break between rows, cards and lines, never through them. A table that continues gets its header again, and every page has its number.
+  - A PDF takes about a tenth of a second. The module and the font are fetched on the first download only.
 - English version: the English / עברית button in the header switches the whole page, including direction, number format, the copied text and the CSV, without losing the inputs or the open tab.
   - Hebrew is the default; the choice is remembered in the browser.
   - `?lang=en` or `?lang=he` in the address opens the page in that language.

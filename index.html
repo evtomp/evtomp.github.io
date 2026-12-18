@@ -355,11 +355,55 @@
     .split-fields { grid-template-columns: 1fr 1fr; }
     .split-fields .split-pct { grid-column: 1 / -1; }
   }
+  /* Save as PDF: the browser's print, with a layout for paper */
+  .head-btns { display: flex; flex-wrap: wrap; gap: 8px; }
+  .print-only { display: none; }
+  @page { margin: 12mm; }
   @media print {
-    body { background: #fff; }
-    .btn, .btn-remove, .controls, .no-print, .tabs, .lang-btn { display: none !important; }
-    .card { break-inside: avoid; border-color: #ccc; }
-    .table-wrap.tall { max-height: none; overflow: visible; }
+    /* Paper is white: always the light palette, even when the screen is in dark mode. */
+    :root {
+      color-scheme: light;
+      --page: #ffffff; --surface: #ffffff; --surface-2: #f7f8fa;
+      --text: #191919; --text-2: #555555; --border: rgba(11, 11, 11, 0.16); --field-border: #c9ced6;
+      --grid: #e2e2e2; --axis: #b5b5b5; --accent: #1b64be; --on-accent: #ffffff; --accent-soft: #eaf2fd;
+      --danger: #c62f30; --s1: #257de0; --s2: #f47230; --s3: #00b894; --wi-base: #7a7a7a;
+    }
+    body { background: #fff; font-size: 14px; }
+    .wrap { max-width: none; padding: 0; }
+    .btn, .btn-remove, .controls, .no-print, .tabs, .lang-btn, .tip, header .intro, .card-head .seg { display: none !important; }
+    .print-only { display: block; }
+    header h1 { font-size: 1.5rem; }
+    /* The editable mix: the summary already lists every track's amount, method, term and rate. */
+    #mix-card, #split-card { display: none !important; }
+    /* What if: only the changes that are applied */
+    #tab-whatif .lever:not(.on) { display: none; }
+    .card { padding: 12px 16px; margin-top: 12px; border-color: #ccc; }
+    .card-head { margin-bottom: 8px; }
+    .card-head, h2, h3 { break-after: avoid; }
+    .tile, .legend, .chart, .lever, .of-row, tr, .explain dl > div, .disclaimer { break-inside: avoid; }
+    #chart-card, #wi-chart-card, #of-chart-card { break-inside: avoid; } /* title, legend and chart together */
+    .chart svg { width: 100%; height: auto; }
+    /* Compact: paper is narrower than the 720px layout, and fields don't need room for fingers */
+    input, select { height: 32px; font-size: .875rem; }
+    .levers { grid-template-columns: 1fr 1fr; gap: 8px; }
+    .lever { padding: 10px 12px; }
+    .lever-fields { margin-top: 8px; gap: 8px; }
+    .seg { height: 32px; }
+    .of-row { padding: 5px 0; }
+    .tile { padding: 10px 12px; }
+    .tile.hero { padding: 12px 16px; }
+    .tile.hero .value, .cmp-heroes .tile.hero .value { font-size: 1.9rem; }
+    .tile .value { font-size: 1.25rem; }
+    /* Tables: everything visible, the header repeated on every page and the total row only at the end */
+    .table-wrap, .table-wrap.tall { max-height: none; overflow: visible; }
+    table { font-size: .75rem; }
+    th, td { padding: 5px 7px; white-space: normal; }
+    thead th { position: static; }
+    tfoot { display: table-row-group; }
+    /* Colours that carry meaning are backgrounds, which browsers leave out unless told to keep them */
+    .legend i, .switch input, .seg label:has(input:checked), .tile.hero, .lever.on {
+      -webkit-print-color-adjust: exact; print-color-adjust: exact;
+    }
   }
 </style>
 </head>
@@ -370,7 +414,8 @@
       <h1 data-i18n="title">מחשבון משכנתא</h1>
       <button type="button" class="lang-btn" id="lang-btn" lang="en">English</button>
     </div>
-    <p data-i18n="intro">בנו תמהיל של מסלול אחד או יותר וקבלו את ההחזר החודשי, סך הריבית והצמדה למדד ולוח סילוקין מלא.</p>
+    <p class="print-only" id="print-head"></p>
+    <p class="intro" data-i18n="intro">בנו תמהיל של מסלול אחד או יותר וקבלו את ההחזר החודשי, סך הריבית והצמדה למדד ולוח סילוקין מלא.</p>
   </header>
 
   <nav class="tabs" role="tablist" aria-label="עמודי המחשבון" data-i18n-aria="tabsLabel">
@@ -383,7 +428,7 @@
 
   <div id="tab-calc" role="tabpanel" aria-labelledby="tabbtn-calc">
   <!-- Inputs -->
-  <section class="card" aria-labelledby="mix-title">
+  <section class="card" aria-labelledby="mix-title" id="mix-card">
     <div class="card-head">
       <div>
         <h2 id="mix-title" data-i18n="mixTitle">תמהיל המשכנתא</h2>
@@ -435,7 +480,11 @@
   <section class="card" aria-labelledby="sum-title">
     <div class="card-head">
       <h2 id="sum-title" data-i18n="sumTitle">סיכום התמהיל</h2>
-      <button type="button" class="btn" id="copy" disabled data-i18n="copyBtn">העתקת הנתונים</button>
+      <div class="head-btns">
+        <button type="button" class="btn" id="copy" disabled data-i18n="copyBtn">העתקת הנתונים</button>
+        <button type="button" class="btn" id="print-calc" disabled data-print data-i18n="printBtn" title="פותח את חלון ההדפסה: אפשר להדפיס או לשמור כ-PDF." data-i18n-title="printHint">הדפסה</button>
+        <button type="button" class="btn" id="pdf-calc" disabled data-pdf data-i18n="pdfBtn" title="יוצר קובץ PDF ומוריד אותו, בלי חלון ההדפסה." data-i18n-title="pdfHint">הורדת PDF</button>
+      </div>
       <span class="sr-only" id="copy-status" role="status"></span>
     </div>
     <div id="results">
@@ -528,6 +577,7 @@
       <div>
         <h2 id="sched-title" data-i18n="schedTitle">לוח סילוקין</h2>
         <p class="sub" data-i18n="schedSub">ההחזר מתחלק לקרן, ריבית והפרשי הצמדה. היתרה מוצגת אחרי התשלום.</p>
+        <p class="sub print-only" id="sched-print"></p>
       </div>
       <div class="controls">
         <label class="field">
@@ -602,7 +652,11 @@
           <h2 id="wi-title" data-i18n="wiTitle">מה אם?</h2>
           <p class="sub" data-i18n="wiSub">בודקים איך שינוי בריבית, במדד או פירעון מוקדם ישפיעו על המשכנתא. התמהיל שבלשונית המחשבון לא משתנה.</p>
         </div>
-        <button type="button" class="btn" id="wi-reset" data-i18n="wiReset">איפוס התרחיש</button>
+        <div class="head-btns">
+          <button type="button" class="btn" id="wi-reset" data-i18n="wiReset">איפוס התרחיש</button>
+          <button type="button" class="btn" id="print-whatif" data-print data-i18n="printBtn" title="פותח את חלון ההדפסה: אפשר להדפיס או לשמור כ-PDF." data-i18n-title="printHint">הדפסה</button>
+          <button type="button" class="btn" id="pdf-whatif" data-pdf data-i18n="pdfBtn" title="יוצר קובץ PDF ומוריד אותו, בלי חלון ההדפסה." data-i18n-title="pdfHint">הורדת PDF</button>
+        </div>
       </div>
       <p class="wi-base" id="wi-base"></p>
       <p class="empty" id="wi-empty" hidden data-i18n="wiEmpty" data-i18n-html>כדי לבדוק תרחישים, הזינו קודם תמהיל בלשונית <a href="#calc">המחשבון</a>.</p>
@@ -727,7 +781,11 @@
           <h2 id="of-title" data-i18n="ofTitle">השוואת הצעות</h2>
           <p class="sub" data-i18n="ofSub">משווים שתי הצעות לאותו תמהיל: אותם מסלולים, סכומים, תקופות ושיטות החזר, ולכל הצעה הריביות שלה. התמהיל שבלשונית המחשבון לא משתנה.</p>
         </div>
-        <button type="button" class="btn" id="of-reset" data-i18n="ofReset">העתקת הריביות מהמחשבון</button>
+        <div class="head-btns">
+          <button type="button" class="btn" id="of-reset" data-i18n="ofReset">העתקת הריביות מהמחשבון</button>
+          <button type="button" class="btn" id="print-compare" data-print data-i18n="printBtn" title="פותח את חלון ההדפסה: אפשר להדפיס או לשמור כ-PDF." data-i18n-title="printHint">הדפסה</button>
+          <button type="button" class="btn" id="pdf-compare" data-pdf data-i18n="pdfBtn" title="יוצר קובץ PDF ומוריד אותו, בלי חלון ההדפסה." data-i18n-title="pdfHint">הורדת PDF</button>
+        </div>
       </div>
       <p class="wi-base" id="of-base"></p>
       <p class="empty" id="of-empty" hidden data-i18n="ofEmpty" data-i18n-html>כדי להשוות הצעות, הזינו קודם תמהיל בלשונית <a href="#calc">המחשבון</a>.</p>
@@ -1272,6 +1330,8 @@
     $('#chart-card').hidden = !has;
     $('#sched-card').hidden = !has;
     $('#copy').disabled = !has;
+    $('#print-calc').disabled = !has;
+    $('#pdf-calc').disabled = !has;
     if (!has) { current = null; renderWhatIf(); renderCompare(); return; }
 
     const mix = combine(valid.map(v => v.rows));
@@ -1357,6 +1417,11 @@
   }
 
   // ---------- Chart ----------
+  // While printing, charts are drawn at about the paper's width (A4 less margins and card padding); the print CSS
+  // then scales them to fit exactly, so their text stays close to its on-screen size.
+  const PRINT_W = 660;
+  let printing = false;
+  const chartWidth = el => printing ? PRINT_W : el.clientWidth;
   const chartEl = $('#chart');
   const tipEl = $('#tip');
   const SVGNS = 'http://www.w3.org/2000/svg';
@@ -1405,7 +1470,7 @@
       legend.append(li);
     }
 
-    const W = Math.max(280, chartEl.clientWidth), H = 300;
+    const W = Math.max(280, chartWidth(chartEl)), H = 300;
     const m = { t: 10, r: 8, b: 28, l: 58 };
     const pw = W - m.l - m.r, ph = H - m.t - m.b;
     const { step, max } = niceScale(Math.max(...data.map(d => d.payment)), 5);
@@ -1600,6 +1665,9 @@
     document.querySelectorAll('.col-linkage').forEach(el => { el.hidden = !showLinkage; });
     document.querySelectorAll('.col-split').forEach(el => { el.hidden = !showSplit; });
     $('#sched-period-col').textContent = period === 'year' ? T('שנה', 'Year') : T('חודש', 'Month');
+    const v = current.valid.find(x => String(x.i) === schedSel.value);
+    const which = v ? T(`מסלול ${v.i + 1}: ${trackName(v.t.type)}`, `track ${v.i + 1}: ${trackName(v.t.type)}`) : T('כל התמהיל', 'the whole mix');
+    $('#sched-print').textContent = period === 'year' ? T(`לוח שנתי, ${which}.`, `Yearly schedule, ${which}.`) : T(`לוח חודשי, ${which}.`, `Monthly schedule, ${which}.`);
     $('#sched-h0').textContent = T(`חלק ${nm(0)}`, `${nm(0)}'s share`);
     $('#sched-h1').textContent = T(`חלק ${nm(1)}`, `${nm(1)}'s share`);
     // Monthly view to the agora (like a bank statement); yearly sums in whole shekels.
@@ -1979,7 +2047,7 @@
   function renderWhatIf() {
     const has = !!current;
     $('#wi-empty').hidden = has;
-    for (const id of ['#wi-base', '#wi-levers', '#wi-reset', '#wi-cmp-card', '#wi-chart-card']) $(id).hidden = !has;
+    for (const id of ['#wi-base', '#wi-levers', '#wi-reset', '#print-whatif', '#pdf-whatif', '#wi-cmp-card', '#wi-chart-card']) $(id).hidden = !has;
     if (!has) { wiLast = null; $('#wi-warn').textContent = ''; renderWiChart(); return; }
     renderPrepaySelect();
     const s = computeWhatIf();
@@ -2005,7 +2073,10 @@
     const a = document.createElement('a');
     a.href = '#calc';
     a.textContent = T('עריכה בלשונית המחשבון', 'Edit on the Calculator tab');
-    el.append(b, parts.join(' · ') + ' · ', a);
+    const edit = document.createElement('span');
+    edit.className = 'no-print';
+    edit.append(' · ', a);
+    el.append(b, parts.join(' · '), edit);
   }
 
   // A cell that also carries its column name, shown above the value when the table is stacked on a phone.
@@ -2119,7 +2190,7 @@
         legendEl.append(li);
       }
 
-      const W = Math.max(280, chartEl.clientWidth), H = 300;
+      const W = Math.max(280, chartWidth(chartEl)), H = 300;
       // Payments stay in a narrow band, so a line chart starts near the data rather than at 0 to show the gap.
       const hiV = Math.max(...A, ...S), loV = Math.min(...A, ...S);
       let yMin = 0, step, max;
@@ -2549,7 +2620,7 @@
   function renderCompare() {
     const has = !!current;
     $('#of-empty').hidden = has;
-    for (const id of ['#of-base', '#of-grid', '#of-reset']) $(id).hidden = !has;
+    for (const id of ['#of-base', '#of-grid', '#of-reset', '#print-compare', '#pdf-compare']) $(id).hidden = !has;
     ofLast = null;
     if (has) {
       seedOffers();
@@ -2769,6 +2840,87 @@
   window.addEventListener('popstate', () => showTab(tabFromHash()));
   window.addEventListener('hashchange', () => { showTab(tabFromHash()); scrollToTabs(); });
 
+  // ---------- Save as PDF ----------
+  // The buttons open the browser's print window, where the PDF is saved. Only the open tab prints (the others are hidden).
+  // beforeprint/afterprint also cover Ctrl+P: the page title becomes the suggested file name, and the charts are
+  // redrawn for the paper and back.
+  const TAB_NAMES = { calc: ['המחשבון', 'Calculator'], whatif: ['מה אם? תרחישים', 'What if? Scenarios'], compare: ['השוואת הצעות', 'Compare offers'] };
+  let titleOnScreen = '';
+  function redrawCharts() {
+    if (current) renderChart();
+    renderWiChart();
+    renderOfChart();
+  }
+  // Fills the line on top of the paper (tab, date, site) and returns the file's title.
+  function paperHead() {
+    const d = new Date();
+    const date = [d.getDate(), d.getMonth() + 1].map(x => String(x).padStart(2, '0')).join('.') + '.' + d.getFullYear();
+    const tab = T(...TAB_NAMES[tabFromHash()]);
+    $('#print-head').textContent = `${tab} · ${date} · www.utnet.info`;
+    return `${T('מחשבון משכנתא', 'Mortgage calculator')} – ${tab} – ${date}`;
+  }
+  window.addEventListener('beforeprint', () => {
+    titleOnScreen = document.title;
+    document.title = paperHead();
+    printing = true;
+    redrawCharts();
+  });
+  window.addEventListener('afterprint', () => {
+    if (!printing) return;
+    printing = false;
+    document.title = titleOnScreen;
+    redrawCharts();
+  });
+  document.addEventListener('click', e => {
+    if (e.target.closest('[data-print]')) window.print();
+    const dl = e.target.closest('[data-pdf]');
+    if (dl) downloadPdf(dl);
+  });
+
+  // ---------- Download PDF ----------
+  // A real PDF made in the browser (pdf.js, loaded on first use): the open tab as the print layout shows it,
+  // with selectable text and vector charts, downloaded without the print window.
+  let pdfBusy = false;
+  async function downloadPdf(btn) {
+    if (pdfBusy) return;
+    pdfBusy = true;
+    btn.disabled = true;
+    btn.textContent = T('מכין PDF…', 'Preparing PDF…');
+    let ok = false;
+    try {
+      const pdf = await import('./pdf.js');
+      const font = await (pdfFont ||= pdf.loadFont('fonts/NotoSansHebrew-Regular.ttf').catch(e => { pdfFont = null; throw e; }));
+      // Copy the tab as it prints: charts drawn for the paper, then put back for the screen.
+      const title = paperHead();
+      printing = true;
+      redrawCharts();
+      const nodes = pdf.snapshot([$('header'), $(`#tab-${tabFromHash()}`)]);
+      printing = false;
+      redrawCharts();
+      const blob = await pdf.makePdf({ nodes, font, title, lang, dir: T('rtl', 'ltr') });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `${title}.pdf`;
+      document.body.append(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(a.href), 10000);
+      ok = true;
+    } catch (err) {
+      console.error(err);
+    } finally {
+      printing = false;
+      const done = () => {
+        btn.textContent = T('הורדת PDF', 'Download PDF');
+        btn.disabled = btn.id === 'pdf-calc' && !current; // the other tabs hide their buttons instead
+        pdfBusy = false;
+      };
+      if (ok) done();
+      else { btn.textContent = T('יצירת ה-PDF נכשלה', 'Could not create the PDF'); setTimeout(done, 2500); }
+    }
+  }
+  let pdfFont = null;
+
   // ---------- Language switch ----------
   // Static text: Hebrew is read from the page itself; English comes from EN (same keys).
   const EN = {
@@ -2802,6 +2954,10 @@
       "name1Label": "Paying borrower's name",
       "sumTitle": "Mix summary",
       "copyBtn": "Copy the details",
+      "printBtn": "Print",
+      "printHint": "Opens the print window: print, or save as PDF.",
+      "pdfBtn": "Download PDF",
+      "pdfHint": "Creates a PDF file and downloads it, without the print window.",
       "tFirst": "First monthly payment",
       "tMax": "Highest monthly payment",
       "tInterest": "Total interest",
@@ -2906,6 +3062,9 @@
     for (const el of root.querySelectorAll('[data-i18n-aria]')) {
       i18nEls.push({ el, key: el.dataset.i18nAria, kind: 'aria', he: el.getAttribute('aria-label') });
     }
+    for (const el of root.querySelectorAll('[data-i18n-title]')) {
+      i18nEls.push({ el, key: el.dataset.i18nTitle, kind: 'title', he: el.getAttribute('title') });
+    }
   }
   collectI18n(document);
   collectI18n(tpl.content); // the track template, so new tracks come out in the current language
@@ -2925,6 +3084,7 @@
       const v = lang === 'en' ? EN[key] : he;
       if (kind === 'html') el.innerHTML = v; // our own markup only, never user input
       else if (kind === 'aria') el.setAttribute('aria-label', v);
+      else if (kind === 'title') el.setAttribute('title', v);
       else el.textContent = v;
     }
     // The button offers the other language, written in that language.
